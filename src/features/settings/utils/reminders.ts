@@ -46,6 +46,10 @@ const FEAST_CHANNEL = "orthodox-feasts-v2";
 const FASTING_CHANNEL = "fasting-alerts-v2";
 const SCRIPTURE_CHANNEL = "daily-scripture-v2";
 
+// Android tints the small notification icon with this colour. Dark brown vanished on
+// dark notification shades (Samsung, Xiaomi, dark mode); gold reads on light and dark.
+const NOTIFICATION_TINT = "#C89D42";
+
 // Native alarm id ranges (see EletAlarmScheduler.kt: snooze uses 800000+, tests 990001).
 const DEVOTION_ALARM_ID = 95001;
 const FASTING_ALARM_ID = 95002;
@@ -263,6 +267,24 @@ export interface ReminderSyncPayload {
   prayers: PrayerRoutine[];
   readingPlans?: CustomReadingPlan[];
   fastingPreferences?: FastingPreferences;
+  /** True once some prayer or reading is done today; skips tonight's streak reminder. */
+  practicedToday?: boolean;
+  /** Names of people on the active intercession list. */
+  intercessionNames?: string[];
+  /** Whether there is personal data worth backing up (notes, confessions, intercessions). */
+  hasPersonalData?: boolean;
+}
+
+const BACKUP_INTERVAL_DAYS = 30;
+
+/** "Abebe, Sara and 3 others" style list for notification bodies. */
+function joinNames(names: string[], language: "am" | "en") {
+  const shown = names.slice(0, 3);
+  const rest = names.length - shown.length;
+  if (rest <= 0) return shown.join(language === "am" ? "፣ " : ", ");
+  return language === "am"
+    ? `${shown.join("፣ ")} እና ሌሎች ${rest}`
+    : `${shown.join(", ")} and ${rest} other${rest === 1 ? "" : "s"}`;
 }
 
 async function scheduleNotificationMulti(
@@ -427,7 +449,7 @@ async function runSync(store: ReminderSyncPayload): Promise<void> {
         minute: preferences.reminderMinute ?? 30,
         days: preferences.reminderRepeatDays,
         channelId: DAILY_CHANNEL,
-        color: "#8E4424",
+        color: NOTIFICATION_TINT,
         nativeId: DEVOTION_ALARM_ID,
         kind: "devotion",
       });
@@ -458,7 +480,7 @@ async function runSync(store: ReminderSyncPayload): Promise<void> {
                   ? `${eth.day} ቀን — ${commemoration?.description?.am || "የቅዱሳን በረከት ይደርብን።"}`
                   : commemoration?.description?.en || `Blessed commemoration of ${feastTitle}.`,
               sound: true,
-              color: "#2D6A4F",
+              color: NOTIFICATION_TINT,
               data: { alarmMode: "notification_only", route: "/calendar" },
             },
             [dateTrigger(Notifications, at, FEAST_CHANNEL)]
@@ -478,7 +500,7 @@ async function runSync(store: ReminderSyncPayload): Promise<void> {
                   : `Daily Holy Scripture • ${verse.reference.en}`,
               body: `«${verse.verseText}»`,
               sound: true,
-              color: "#8E4424",
+              color: NOTIFICATION_TINT,
               data: { alarmMode: "notification_only", route: "/daily-scripture" },
             },
             [dateTrigger(Notifications, at, SCRIPTURE_CHANNEL)]
@@ -486,21 +508,71 @@ async function runSync(store: ReminderSyncPayload): Promise<void> {
         }
       }
 
-      // 4. Evening streak protection (8:30 PM)
+      // 4. Evening streak protection (8:30 PM), skipped tonight once today is already kept
       if (preferences.streakProtectionReminderEnabled !== false) {
+        const evenings = upcomingDays(20, 30, 7).filter(
+          (d) => !(store.practicedToday && d.toDateString() === new Date().toDateString())
+        );
+        for (const at of evenings) {
+          await scheduleNotificationMulti(
+            Notifications,
+            {
+              title: language === "am" ? "ዕለት • የጸሎት ጽናት ማሳሰቢያ" : "Elet • Daily Devotion Reminder",
+              body:
+                language === "am"
+                  ? "የዛሬውን የሠርክ ወይም የንዋም ጸሎት ለመፈጸም ጥቂት ደቂቃዎችን ይውሰዱ።"
+                  : "Take a few moments for your evening or compline prayer before the day concludes.",
+              sound: true,
+              color: NOTIFICATION_TINT,
+              data: { alarmMode: "notification_only", route: "/practice" },
+            },
+            [dateTrigger(Notifications, at, DAILY_CHANNEL)]
+          );
+        }
+      }
+
+      // 4b. Weekly intercession remembrance (Sunday 6:00 PM)
+      const names = (store.intercessionNames ?? []).filter((n) => n.trim());
+      if (preferences.intercessionReminderEnabled !== false && names.length > 0) {
         await scheduleNotificationMulti(
           Notifications,
           {
-            title: language === "am" ? "ዕለት • የጸሎት ጽናት ማሳሰቢያ" : "Elet • Daily Devotion Reminder",
+            title: language === "am" ? "ዕለት • የምልጃ ጸሎት" : "Elet • Prayers of Intercession",
             body:
               language === "am"
-                ? "የዛሬውን የሠርክ ወይም የንዋም ጸሎት ለመፈጸም ጥቂት ደቂቃዎችን ይውሰዱ።"
-                : "Take a few moments for your evening or compline prayer before the day concludes.",
+                ? `በጸሎትዎ ያስቧቸው፦ ${joinNames(names, "am")}።`
+                : `Remember in your prayers: ${joinNames(names, "en")}.`,
             sound: true,
-            color: "#C89D42",
-            data: { alarmMode: "notification_only", route: "/practice" },
+            color: NOTIFICATION_TINT,
+            data: { alarmMode: "notification_only", route: "/intercessions" },
           },
-          buildTriggers(Notifications, 20, 30, DAILY_CHANNEL)
+          buildTriggers(Notifications, 18, 0, DAILY_CHANNEL, [0])
+        );
+      }
+
+      // 4c. Backup reminder, 30 days after the last export (once there is something to lose)
+      if (preferences.backupReminderEnabled !== false && store.hasPersonalData) {
+        const last = preferences.lastBackupAt ? new Date(preferences.lastBackupAt) : null;
+        const due = new Date(last && !Number.isNaN(last.getTime()) ? last : Date.now());
+        due.setDate(due.getDate() + (last ? BACKUP_INTERVAL_DAYS : 7));
+        due.setHours(10, 0, 0, 0);
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        tomorrow.setHours(10, 0, 0, 0);
+        const at = due.getTime() < tomorrow.getTime() ? tomorrow : due;
+        await scheduleNotificationMulti(
+          Notifications,
+          {
+            title: language === "am" ? "ዕለት • ውሂብዎን ያስቀምጡ" : "Elet • Keep your notes safe",
+            body:
+              language === "am"
+                ? "ማስታወሻዎችዎ በዚህ ስልክ ብቻ ይገኛሉ። ከቅንብሮች ውስጥ ቅጂ ያስቀምጡ።"
+                : "Your notes live only on this phone. Export a backup from Settings.",
+            sound: true,
+            color: NOTIFICATION_TINT,
+            data: { alarmMode: "notification_only", route: "/settings" },
+          },
+          [dateTrigger(Notifications, at, DAILY_CHANNEL)]
         );
       }
     }
@@ -521,7 +593,7 @@ async function runSync(store: ReminderSyncPayload): Promise<void> {
           minute: prayer.reminderMinute ?? 0,
           days: prayer.repeatDays,
           channelId: PRAYER_CHANNEL,
-          color: "#C89D42",
+          color: NOTIFICATION_TINT,
           nativeId: stableAlarmId(`prayer:${prayer.id}`, usedIds),
           kind: "prayer",
         });
@@ -544,7 +616,7 @@ async function runSync(store: ReminderSyncPayload): Promise<void> {
           minute: reading.reminderMinute ?? 0,
           days: reading.repeatDays,
           channelId: SCRIPTURE_CHANNEL,
-          color: "#8E4424",
+          color: NOTIFICATION_TINT,
           nativeId: stableAlarmId(`reading:${reading.id}`, usedIds),
           kind: "reading",
         });
@@ -572,7 +644,7 @@ async function runSync(store: ReminderSyncPayload): Promise<void> {
           minute,
           dates: Platform.OS === "ios" ? dates.slice(0, 10) : dates,
           channelId: FASTING_CHANNEL,
-          color: "#C89D42",
+          color: NOTIFICATION_TINT,
           nativeId: FASTING_ALARM_ID,
           kind: "fasting",
         });
@@ -595,7 +667,7 @@ async function runSync(store: ReminderSyncPayload): Promise<void> {
           minute: plan.breakFastMinute ?? 0,
           dates: Platform.OS === "ios" ? planDates.slice(0, 7) : planDates,
           channelId: FASTING_CHANNEL,
-          color: "#C89D42",
+          color: NOTIFICATION_TINT,
           nativeId: CUSTOM_FAST_ALARM_BASE + index,
           kind: "fasting",
         });
@@ -629,7 +701,7 @@ export async function sendTestNotificationNow(language: "am" | "en" = "am"): Pro
             ? "የሰዓታት ጸሎት፣ የአጽዋማትና የበዓላት ማሳወቂያ ሥርዓት በተሟላ ሁኔታ እየሠራ ነው።"
             : "Prayer bells, fasting alerts, and liturgical notifications are active.",
         sound: true,
-        color: "#8E4424",
+        color: NOTIFICATION_TINT,
         priority: Notifications.AndroidNotificationPriority.MAX,
       },
       trigger: Platform.OS === "android" ? { channelId: DAILY_CHANNEL } : null,
@@ -680,7 +752,7 @@ export async function scheduleTestAlarmInSeconds(
         title,
         body,
         sound: true,
-        color: "#C89D42",
+        color: NOTIFICATION_TINT,
         priority: Notifications.AndroidNotificationPriority.MAX,
         data: { alarmMode: "full_alarm", ...text },
       },

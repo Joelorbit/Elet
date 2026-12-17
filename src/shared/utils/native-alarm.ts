@@ -146,3 +146,27 @@ export const openOverlaySettings = () => callOpener('openOverlaySettings');
 export const requestIgnoreBatteryOptimizations = () => callOpener('requestIgnoreBatteryOptimizations');
 export const openAutostartSettings = () => callOpener('openAutostartSettings');
 export const openAppNotificationSettings = () => callOpener('openNotificationSettings');
+
+export interface WidgetSnapshot {
+  language?: 'am' | 'en';
+  /** Keyed by local date, YYYY-MM-DD. */
+  days: Record<
+    string,
+    {
+      date: { am: string; en: string };
+      feast?: { am: string; en: string };
+      fast?: { am: string; en: string };
+    }
+  >;
+  prayers: { am: string; en: string; hour: number; minute: number; days: number[] }[];
+}
+
+/** Hands the home-screen widget its data for the coming days. No-op off Android. */
+export async function updateHomeWidget(snapshot: WidgetSnapshot): Promise<void> {
+  if (!EletAlarmModule?.updateWidget) return;
+  try {
+    await EletAlarmModule.updateWidget(JSON.stringify(snapshot));
+  } catch (error) {
+    console.warn('[Elet] Widget update failed', error);
+  }
+}

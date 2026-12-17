@@ -1342,7 +1342,13 @@
         let apkUrl = FALLBACK_APK_URL;
 
         if (Array.isArray(data.assets) && data.assets.length > 0) {
-          const apkAsset = data.assets.find(a => (a.name || '').toLowerCase().endsWith('.apk'));
+          // Always offer the universal APK: the per-architecture splits do not
+          // install on every phone.
+          const apks = data.assets.filter(a => (a.name || '').toLowerCase().endsWith('.apk'));
+          const apkAsset =
+            apks.find(a => a.name === 'Elet-Release.apk') ||
+            apks.find(a => (a.name || '').toLowerCase().includes('universal')) ||
+            apks.find(a => !/arm64|armeabi|x86/i.test(a.name || ''));
           if (apkAsset && apkAsset.browser_download_url) {
             apkUrl = apkAsset.browser_download_url;
           }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, Share, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
 import { IconCircle, LucideIcon, Pill, ProgressRing, Text, useAppColors } from "@/src/theme/app-ui";
@@ -20,7 +20,13 @@ import {
   localizedAnnualFeastTitle,
   localizedCommemorationTitle,
 } from "@/src/features/liturgy/utils/monthly-commemorations";
-import { calculatePracticeStreak, dailyPracticeProgress } from "@/src/features/streaks/utils/streaks";
+import {
+  calculateGracefulStreak,
+  dailyPracticeProgress,
+  nextStreakMilestone,
+  streakMilestoneReached,
+} from "@/src/features/streaks/utils/streaks";
+import { formatFastProgress, getFastSeasonProgress } from "@/src/features/liturgy/utils/fast-progress";
 import type { AppLanguage, PenanceItem, PrayerRoutine } from "@/src/types/app";
 
 interface DailyCommemorationWidgetProps {
@@ -51,6 +57,12 @@ export function DailyCommemorationWidget({ language, date = new Date() }: DailyC
     : annualFeast
     ? localizedAnnualFeastSignificance(annualFeast, language)
     : commemoration?.description?.[language] || dailyReflection[language];
+
+  const shareFeast = () => {
+    const header = formatEthiopianDate(ethDate, language);
+    const footer = language === "am" ? "— በዕለት መተግበሪያ" : "— shared from Elet";
+    void Share.share({ message: `☩ ${feastTitle}\n${header}\n\n${feastDetail}\n\n${footer}` }).catch(() => {});
+  };
 
   return (
     <Pressable
@@ -89,6 +101,16 @@ export function DailyCommemorationWidget({ language, date = new Date() }: DailyC
 
         <View style={[styles.footerRow, { borderTopColor: colors.border }]}>
           <Text style={[styles.gregDate, { color: colors.muted }]}>{formatGregorianDate(date, language)}</Text>
+          <Pressable
+            onPress={shareFeast}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={language === "am" ? "የዕለቱን በዓል አጋራ" : "Share today's feast"}
+            style={({ pressed }) => [styles.shareButton, { borderColor: colors.border, opacity: pressed ? 0.6 : 1 }]}
+          >
+            <LucideIcon name="share" size={14} color={colors.primary} strokeWidth={2.4} />
+            <Text style={[styles.tapHint, { color: colors.primary }]}>{language === "am" ? "አጋራ" : "Share"}</Text>
+          </Pressable>
           <View style={styles.tapHintContainer}>
             <Text style={[styles.tapHint, { color: colors.primary }]}>
               {language === "am" ? "ሙሉውን ቀን መቁጠሪያ ክፈት" : "View full calendar"}
@@ -130,6 +152,7 @@ export function FastingTimerWidget({
   const ethDate = gregorianToEthiopian(currentTime);
   const fastingStatus = isFastingDay(currentTime);
   const seasonalFast = getEthiopianFastForDate(ethDate);
+  const season = getFastSeasonProgress(currentTime);
 
   const nowMinutes = currentTime.getHours() * 60 + currentTime.getMinutes();
   const targetMinutes = breakFastHour * 60 + breakFastMinute;
@@ -173,6 +196,37 @@ export function FastingTimerWidget({
             tone={fastingStatus.isFast && hasFastingTargetSet ? "gold" : "muted"}
           />
         </View>
+
+        {season && (
+          <View style={styles.seasonBox}>
+            <View style={styles.seasonRow}>
+              <Text tone="label" style={[styles.badgeText, { color: colors.text }]}>
+                {formatFastProgress(season, language)}
+              </Text>
+              <Text style={[styles.seasonLeft, { color: colors.muted }]}>
+                {season.daysLeft === 0
+                  ? language === "am"
+                    ? "የመጨረሻ ቀን"
+                    : "Final day"
+                  : language === "am"
+                  ? `${season.daysLeft} ቀን ቀርቷል`
+                  : `${season.daysLeft} days remain`}
+              </Text>
+            </View>
+            <View
+              style={[styles.seasonTrack, { backgroundColor: colors.secondary }]}
+              accessibilityRole="progressbar"
+              accessibilityValue={{ min: 0, max: season.totalDays, now: season.day }}
+            >
+              <View
+                style={[
+                  styles.seasonFill,
+                  { backgroundColor: colors.gold, width: `${Math.round((season.day / season.totalDays) * 100)}%` },
+                ]}
+              />
+            </View>
+          </View>
+        )}
 
         {fastingStatus.isFast ? (
           <View style={styles.timerRow}>
@@ -242,7 +296,9 @@ export function SpiritualProgressWidget({
 }: SpiritualProgressWidgetProps) {
   const colors = useAppColors();
   const completedPrayers = prayers.filter((p) => p.completedDates.includes(todayKey)).length;
-  const streak = calculatePracticeStreak(dailyPracticeDates, new Date());
+  const { days: streak, graceUsed } = calculateGracefulStreak(dailyPracticeDates, new Date());
+  const milestone = streakMilestoneReached(streak);
+  const nextMilestone = nextStreakMilestone(streak);
   const practiceProgress = dailyPracticeProgress(completedPrayers, prayers.length);
   const nextIncompletePrayer = prayers.find((p) => !p.completedDates.includes(todayKey));
 
@@ -261,6 +317,24 @@ export function SpiritualProgressWidget({
           <Text tone="title" style={[styles.streakTitle, { color: colors.text }]}>
             {language === "am" ? `${streak} ቀን ተከታታይ` : `${streak}-day streak`}
           </Text>
+          {milestone ? (
+            <Text style={[styles.milestoneText, { color: colors.gold }]}>
+              {language === "am"
+                ? `☩ የ${milestone} ቀን ጽናት — እግዚአብሔር ይመስገን`
+                : `☩ ${milestone} days of faithfulness — glory to God`}
+            </Text>
+          ) : streak > 0 && nextMilestone ? (
+            <Text style={[styles.penanceSummary, { color: colors.muted }]}>
+              {language === "am"
+                ? `እስከ ${nextMilestone} ቀን ${nextMilestone - streak} ቀን ቀርቷል`
+                : `${nextMilestone - streak} days to ${nextMilestone}`}
+            </Text>
+          ) : null}
+          {graceUsed && (
+            <Text style={[styles.penanceSummary, { color: colors.muted }]}>
+              {language === "am" ? "አንድ ያመለጠ ቀን በምሕረት ተቆጥሯል" : "One missed day was covered by grace"}
+            </Text>
+          )}
           <Text style={[styles.penanceSummary, { color: colors.muted }]}>
             {completedPrayers === prayers.length
               ? language === "am"
@@ -369,7 +443,7 @@ const styles = StyleSheet.create({
   contentRow: { flexDirection: "row", alignItems: "center", gap: 12, width: "100%" },
   saintTitle: { fontSize: 16, fontWeight: "700", lineHeight: 21 },
   saintBio: { fontSize: 13, lineHeight: 18, marginTop: 2 },
-  footerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: 10, borderTopWidth: 1, width: "100%" },
+  footerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8, paddingTop: 10, borderTopWidth: 1, width: "100%" },
   gregDate: { fontSize: 12, fontWeight: "600", flexShrink: 1 },
   tapHintContainer: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
   tapHint: { fontSize: 12, fontWeight: "700" },
@@ -386,6 +460,21 @@ const styles = StyleSheet.create({
   nonFastNotice: { fontSize: 13, lineHeight: 18, paddingVertical: 4 },
   progressCard: { padding: 16, gap: 12 },
   streakRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  shareButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  milestoneText: { fontSize: 13, lineHeight: 18, fontWeight: "700", marginTop: 2 },
+  seasonBox: { gap: 6, marginTop: 2 },
+  seasonRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  seasonLeft: { fontSize: 12, lineHeight: 16 },
+  seasonTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
+  seasonFill: { height: 6, borderRadius: 3 },
   streakTitle: { fontSize: 17, lineHeight: 22, fontWeight: "700", marginTop: 1 },
   penanceSummary: { fontSize: 13, lineHeight: 17, marginTop: 2 },
   widgetActionBox: {

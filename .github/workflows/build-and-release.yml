@@ -1,4 +1,4 @@
-name: Elet Android 2.0 Release
+name: Elet Android Release
 
 permissions:
   contents: write
@@ -7,6 +7,10 @@ on:
   push:
     tags:
       - "v*"
+    # A push to main releases automatically when package.json carries a version
+    # that has no release yet. Bump the version, push, and the APK ships.
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       version_tag:
@@ -26,6 +30,9 @@ jobs:
   validate:
     name: 🧪 Validate & Test Suite
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      release: ${{ steps.plan.outputs.release }}
     steps:
       - name: 📦 Checkout Repository
         uses: actions/checkout@v4
@@ -39,9 +46,29 @@ jobs:
       - name: 📥 Install Dependencies
         run: npm ci --include=dev --prefer-offline
 
+      - name: 🗓️ Plan release
+        id: plan
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION_TAG="v$(node -p "require('./package.json').version")"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.version_tag }}"; RELEASE=true
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"; RELEASE=true
+          elif gh release view "$VERSION_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            TAG="$VERSION_TAG"; RELEASE=false
+            echo "::notice::$VERSION_TAG is already released; bump package.json and app.json to ship a new APK."
+          else
+            TAG="$VERSION_TAG"; RELEASE=true
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+          echo "Release tag $TAG, publish: $RELEASE"
+
       - name: 🏷️ Verify release version
         env:
-          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.version_tag || github.ref_name }}
+          RELEASE_TAG: ${{ steps.plan.outputs.tag }}
         run: |
           node <<'NODE'
           const pkg = require('./package.json');
@@ -64,6 +91,7 @@ jobs:
   build-android:
     name: 🤖 Fast Android Release Build
     needs: validate
+    if: needs.validate.outputs.release == 'true'
     runs-on: ubuntu-latest
     env:
       NODE_ENV: production
@@ -126,39 +154,13 @@ jobs:
           cp "$AAB" ./release-artifacts/Elet-Release.aab
           ls -la ./release-artifacts
 
-      - name: 🏷️ Determine Release Version
-        id: release-tag
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "tag=${{ github.event.inputs.version_tag }}" >> $GITHUB_OUTPUT
-          elif [[ "${{ github.ref_name }}" == v* ]]; then
-            echo "tag=${{ github.ref_name }}" >> $GITHUB_OUTPUT
-          else
-            VERSION="v$(node -p "require('./package.json').version")"
-            echo "tag=$VERSION" >> $GITHUB_OUTPUT
-          fi
-
       - name: 🚀 Create GitHub Release & Upload Android Artifacts
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.release-tag.outputs.tag }}
-          name: "Elet ${{ steps.release-tag.outputs.tag }} (Android APKs and App Bundle)"
-          body: |
-            ## Elet • ዕለት ${{ steps.release-tag.outputs.tag }} — Ethiopian Orthodox Spiritual Companion
-
-            ### What's new
-
-            - Android alarm channel reliability, notification icon, exact-alarm diagnostics, and biometric device-credential fallback.
-            - Android home-screen quick widget for Prayer, Calendar, and Scripture.
-            - Universal APK for in-app updates across device architectures, optimized arm64-v8a and armeabi-v7a APKs, and an Android App Bundle.
-
-            This release targets Android 8.0 (API 26) and newer. Full-screen alarm presentation remains subject to Android permission and device-state rules.
-
-            ### Downloads
-            - `Elet-Release.apk`: universal APK used by the in-app updater.
-            - `Elet-Release-arm64-v8a.apk`: optimized arm64-v8a phones and tablets.
-            - `Elet-Release-armeabi-v7a.apk`: 32-bit ARM devices.
-            - `Elet-Release.aab`: Google Play upload.
+          tag_name: ${{ needs.validate.outputs.tag }}
+          name: "Elet ${{ needs.validate.outputs.tag }} (Android APKs and App Bundle)"
+          target_commitish: ${{ github.sha }}
+          body_path: RELEASE_NOTES.md
           files: |
             ./release-artifacts/Elet-Release.apk
             ./release-artifacts/Elet-Release-arm64-v8a.apk

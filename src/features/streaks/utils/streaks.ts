@@ -44,6 +44,55 @@ export function calculatePracticeStreak(activityDates: string[], today: Date): n
   return streak;
 }
 
+/**
+ * Streak with mercy: one missed day is forgiven when the days on both sides were
+ * kept, at most once in any seven streak days. A forgiven day does not add to the count.
+ */
+export function calculateGracefulStreak(
+  activityDates: string[],
+  today: Date
+): { days: number; graceUsed: boolean } {
+  const active = new Set(activityDates ?? []);
+  if (active.size === 0) return { days: 0, graceUsed: false };
+  const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (!active.has(formatDateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+  if (!active.has(formatDateKey(cursor))) return { days: 0, graceUsed: false };
+
+  let days = 0;
+  let sinceGrace = Infinity;
+  let graceUsed = false;
+  for (let guard = 0; guard < 3660; guard++) {
+    if (active.has(formatDateKey(cursor))) {
+      days += 1;
+      sinceGrace += 1;
+      cursor.setDate(cursor.getDate() - 1);
+      continue;
+    }
+    const before = new Date(cursor);
+    before.setDate(before.getDate() - 1);
+    if (sinceGrace >= 7 && active.has(formatDateKey(before))) {
+      graceUsed = true;
+      sinceGrace = 0;
+      cursor.setDate(cursor.getDate() - 1);
+      continue;
+    }
+    break;
+  }
+  return { days, graceUsed };
+}
+
+export const STREAK_MILESTONES = [7, 14, 30, 40, 50, 100, 200, 365] as const;
+
+/** The milestone just reached (exactly equal), if any. */
+export function streakMilestoneReached(days: number): number | undefined {
+  return STREAK_MILESTONES.find((m) => m === days);
+}
+
+/** Next milestone ahead, or undefined beyond the last. */
+export function nextStreakMilestone(days: number): number | undefined {
+  return STREAK_MILESTONES.find((m) => m > days);
+}
+
 export function dailyPracticeProgress(completed: number, total: number): number {
   if (total <= 0) return 0;
   return Math.min(1, Math.max(0, completed / total));

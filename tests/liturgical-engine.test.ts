@@ -223,6 +223,56 @@ assert(typeof countdownEn === "string" && countdownEn.length > 0, "English alarm
 assert(countdownEn.includes("Ring") || countdownEn.includes("min") || countdownEn.includes("hour"), "English countdown contains expected time keywords");
 assert(countdownAm.includes("ይደውላል") || countdownAm.includes("ሰዓት") || countdownAm.includes("ደቂቃ"), "Amharic countdown contains expected Geez/Amharic time keywords");
 
+// SUITE 12: Fast season progress, graceful streaks and milestones
+console.log("\n[Suite 12] Fast Season Progress, Grace Day & Milestones");
+import { getFastSeasonProgress } from "../src/features/liturgy/utils/fast-progress";
+import { calculateGracefulStreak, nextStreakMilestone, streakMilestoneReached } from "../src/features/streaks/utils/streaks";
+
+for (const year of [2018, 2020, 2026, 2041]) {
+  const cal = YEBEALAT_MAWECHA_2018_2041[year];
+  const lentStart = ethiopianToGregorian({ year, month: cal.abiyTsome.month, day: cal.abiyTsome.day });
+  const first = getFastSeasonProgress(lentStart);
+  assert(!!first && first.id === "abiy" && first.day === 1 && first.totalDays === 55, `${year} Great Lent starts at day 1 of 55`);
+  const tenth = getFastSeasonProgress(new Date(lentStart.getFullYear(), lentStart.getMonth(), lentStart.getDate() + 9));
+  assert(!!tenth && tenth.day === 10 && tenth.daysLeft === 45, `${year} Great Lent day 10 leaves 45 days`);
+}
+const filseta = getFastSeasonProgress(ethiopianToGregorian({ year: 2018, month: 12, day: 8 }));
+assert(!!filseta && filseta.id === "filseta" && filseta.day === 8 && filseta.totalDays === 15, "Filseta Nehase 8 is day 8 of 15");
+assert(getFastSeasonProgress(ethiopianToGregorian({ year: 2018, month: 1, day: 5 })) === undefined, "Meskerem 5 is outside every fast season");
+
+const gToday = new Date(2026, 5, 20);
+const keys = (offsets: number[]) => offsets.map((o) => formatDateKey(new Date(2026, 5, 20 - o)));
+assert(calculateGracefulStreak([], gToday).days === 0, "Empty history gives graceful streak 0");
+assert(calculateGracefulStreak(keys([0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11]), gToday).days === 11, "One gap after 9 kept days is forgiven");
+assert(calculateGracefulStreak(keys([0, 1, 2, 4, 5]), gToday).days === 5, "Single early gap forgiven once");
+assert(calculateGracefulStreak(keys([0, 1, 2, 4, 6]), gToday).days === 4, "Second gap within seven days breaks the streak");
+assert(calculateGracefulStreak(keys([0, 3, 4]), gToday).days === 1, "Two missed days in a row are never forgiven");
+assert(calculateGracefulStreak(keys([1, 2]), gToday).days === 2, "Streak still counts when today is not yet kept");
+assert(streakMilestoneReached(40) === 40 && streakMilestoneReached(41) === undefined, "Milestone detection is exact");
+assert(nextStreakMilestone(8) === 14 && nextStreakMilestone(400) === undefined, "Next milestone lookup");
+
+// SUITE 13: Home widget snapshot
+console.log("\n[Suite 13] Home Widget Snapshot");
+import { buildWidgetSnapshot, WIDGET_DAYS_AHEAD } from "../src/features/liturgy/utils/widget-snapshot";
+const snapPrayers = [
+  { id: "a", title: { am: "ሠለስት", en: "Terce" }, timeLabel: { am: "", en: "" }, completedDates: [], custom: false, reminderHour: 9, reminderMinute: 0 },
+  { id: "b", title: { am: "ቀትር", en: "Sext" }, timeLabel: { am: "", en: "" }, completedDates: [], custom: false, reminderHour: 12, reminderEnabled: false },
+  { id: "c", title: { am: "ሌላ", en: "Other" }, timeLabel: { am: "", en: "" }, completedDates: [], custom: true },
+];
+const snap = buildWidgetSnapshot(snapPrayers, "en", new Date(2026, 11, 17));
+assert(Object.keys(snap.days).length === WIDGET_DAYS_AHEAD, "Widget snapshot covers two weeks");
+assert(snap.days["2026-12-17"].date.en.includes("E.C."), "Widget snapshot carries the Ethiopian date");
+assert(snap.prayers.length === 1 && snap.prayers[0].en === "Terce", "Widget lists only enabled prayers with a time");
+const lentSnap = buildWidgetSnapshot([], "am", ethiopianToGregorian({ year: 2018, month: YEBEALAT_MAWECHA_2018_2041[2018].abiyTsome.month, day: YEBEALAT_MAWECHA_2018_2041[2018].abiyTsome.day }));
+assert(Object.values(lentSnap.days).some((d) => d.fast?.en.includes("Day 1 of 55")), "Widget shows Great Lent progress");
+
+// SUITE 14: In-app update release notes
+console.log("\n[Suite 14] In-App Update Release Notes");
+import { plainReleaseNotes } from "../src/shared/utils/release-notes";
+const notes = plainReleaseNotes("## Title\n\n### New\n- **Bold** item with `code`\n- [Link](https://x)\n\n\n\nEnd");
+assert(!notes.includes("#") && !notes.includes("**") && !notes.includes("`"), "Release notes lose Markdown symbols");
+assert(notes.includes("• Bold item with code") && notes.includes("• Link"), "Release note bullets stay readable");
+
 console.log("\n==========================================");
 console.log(`🎉 ALL ${passedCount}/${totalCount} TEST CASES PASSED WITH 100% SUCCESS!`);
 console.log("==========================================");

@@ -3,7 +3,7 @@
     "name": "Elet",
     "displayName": "Elet • ዕለት",
     "slug": "elet",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "elet",
@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "me.eyuel.elet",
-      "versionCode": 7,
+      "versionCode": 8,
       "adaptiveIcon": {
         "backgroundColor": "#8E4424",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -61,7 +61,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",
-          "color": "#8E4424"
+          "color": "#C89D42"
         }
       ],
       [

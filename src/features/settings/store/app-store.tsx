@@ -21,7 +21,8 @@ import type {
 import { formatDateKey } from "@/src/features/streaks/utils/streaks";
 import { syncAllAppReminders } from "@/src/features/settings/utils/reminders";
 import { AppState, Platform } from "react-native";
-import { cancelAllNativeAlarms } from "@/src/shared/utils/native-alarm";
+import { cancelAllNativeAlarms, updateHomeWidget } from "@/src/shared/utils/native-alarm";
+import { buildWidgetSnapshot } from "@/src/features/liturgy/utils/widget-snapshot";
 
 const STORAGE_KEY = "@elet_state_v3";
 
@@ -144,6 +145,11 @@ const DEFAULT_READINGS: CustomReadingPlan[] = [
     reminderEnabled: true,
   },
 ];
+
+function todayKeyForSync() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 const DEFAULT_PREFERENCES: UserPreferences = {
   language: "en",
@@ -394,6 +400,27 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     intercessions,
   ]);
 
+  // Keep the home-screen widget's two-week snapshot fresh.
+  useEffect(() => {
+    if (!isReady || Platform.OS !== "android") return;
+    const push = () => void updateHomeWidget(buildWidgetSnapshot(prayers, preferences.language));
+    push();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") push();
+    });
+    return () => subscription.remove();
+  }, [isReady, prayers, preferences.language]);
+
+  // Derived inputs for reminders, reduced to stable primitives so ordinary edits
+  // (typing a note, ticking a penance item) do not trigger a full resync.
+  const practicedToday = dailyPracticeDates.includes(todayKeyForSync());
+  const intercessionNamesKey = intercessions
+    .filter((i) => !i.archived)
+    .map((i) => i.name.trim())
+    .filter(Boolean)
+    .join("\u0001");
+  const hasPersonalData = notes.length + confessionSessions.length + intercessions.length > 0;
+
   // Automatically keep device notifications in sync with settings, routines & fasts
   useEffect(() => {
     if (!isReady || !preferences.onboardingComplete) return;
@@ -404,6 +431,9 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         prayers,
         readingPlans,
         fastingPreferences,
+        practicedToday,
+        intercessionNames: intercessionNamesKey ? intercessionNamesKey.split("\u0001") : [],
+        hasPersonalData,
       });
     };
 
@@ -432,7 +462,13 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     preferences.readingRemindersEnabled,
     preferences.streakProtectionReminderEnabled,
     preferences.dailyVerseReminderEnabled,
+    preferences.intercessionReminderEnabled,
+    preferences.backupReminderEnabled,
+    preferences.lastBackupAt,
     preferences.language,
+    practicedToday,
+    intercessionNamesKey,
+    hasPersonalData,
     prayers,
     readingPlans,
     fastingPreferences,

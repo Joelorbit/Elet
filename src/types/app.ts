@@ -62,6 +62,10 @@ export interface UserPreferences {
   readingRemindersEnabled?: boolean;
   streakProtectionReminderEnabled?: boolean;
   dailyVerseReminderEnabled?: boolean;
+  intercessionReminderEnabled?: boolean;
+  backupReminderEnabled?: boolean;
+  /** ISO time of the last successful data export. */
+  lastBackupAt?: string;
   appLockEnabled: boolean;
   appLockMode: AppLockMode;
   autoLockTimeout: AutoLockTimeout;

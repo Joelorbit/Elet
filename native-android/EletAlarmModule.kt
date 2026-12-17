@@ -37,6 +37,16 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
 
     /** One-shot alarm, used by the "test alarm" button. */
     @ReactMethod
+    fun updateWidget(snapshotJson: String, promise: Promise) {
+        try {
+            EletHomeWidgetProvider.saveSnapshot(context, snapshotJson)
+            promise.resolve(true)
+        } catch (e: Exception) {
+            promise.reject("WIDGET_ERROR", e.message, e)
+        }
+    }
+
+    @ReactMethod
     fun scheduleFullScreenAlarm(
         alarmId: Double,
         triggerAtMillis: Double,

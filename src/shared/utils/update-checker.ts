@@ -1,6 +1,7 @@
 import { Alert, Platform } from "react-native";
 import * as Linking from "expo-linking";
 import appJson from "@/app.json";
+import { plainReleaseNotes } from "@/src/shared/utils/release-notes";
 
 export interface ReleaseInfo {
   version: string;
@@ -59,7 +60,7 @@ export async function checkGitHubRelease(): Promise<UpdateCheckResult> {
       version: latestVersion,
       name: data.name || `Release v${latestVersion}`,
       // Empty body lets the modal show its own localized fallback text.
-      body: data.body || "",
+      body: plainReleaseNotes(data.body || ""),
       publishedAt: data.published_at || new Date().toISOString(),
       apkDownloadUrl: apkAsset?.browser_download_url || data.html_url,
       htmlUrl: data.html_url || `https://github.com/${GITHUB_REPO}/releases`,

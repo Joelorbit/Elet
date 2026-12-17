@@ -35,6 +35,7 @@ function withAlarmFiles(config) {
       const widgetResources = [
         ['elet_home_widget.xml', 'layout'],
         ['elet_widget_background.xml', 'drawable'],
+        ['elet_widget_chip.xml', 'drawable'],
         ['elet_home_widget_info.xml', 'xml'],
         ['elet_home_widget_styles.xml', 'values'],
         ['elet_home_widget_strings.xml', 'values'],

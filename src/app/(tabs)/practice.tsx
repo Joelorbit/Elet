@@ -12,7 +12,7 @@ import {
   useAppColors,
 } from "@/src/theme/app-ui";
 import { SpiritualInsightGraph } from "@/src/features/streaks/components/spiritual-insight-graph";
-import { calculatePracticeStreak } from "@/src/features/streaks/utils/streaks";
+import { calculateGracefulStreak } from "@/src/features/streaks/utils/streaks";
 import { useAppStore, useTodayKey } from "@/src/features/settings/store/app-store";
 import { translate, type TranslationKey } from "@/src/shared/utils/i18n";
 
@@ -75,7 +75,7 @@ export default function PracticeScreen() {
   );
 
   const streak = useMemo(() => {
-    return calculatePracticeStreak(dailyPracticeDates, new Date());
+    return calculateGracefulStreak(dailyPracticeDates, new Date()).days;
   }, [dailyPracticeDates, todayKey]);
 
   const getMeta = (section: string) => {

@@ -154,6 +154,7 @@ export default function SettingsScreen() {
       const fileUri = (cacheDirectory as string) + 'elet_backup.json';
       await writeAsStringAsync(fileUri, prettyJson, { encoding: EncodingType.UTF8 });
       await shareAsync(fileUri, { UTI: 'public.json', mimeType: 'application/json', dialogTitle: 'Export Elet Backup' });
+      updatePreferences({ lastBackupAt: new Date().toISOString() });
     } catch {
       Alert.alert("Error", language === "am" ? "ውሂብዎን መላክ አልተቻለም።" : "Failed to export data.");
     }
@@ -401,6 +402,42 @@ export default function SettingsScreen() {
             <Switch
               value={preferences.dailyVerseReminderEnabled !== false}
               onValueChange={(val) => updatePreferences({ dailyVerseReminderEnabled: val })}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor="#FFFFFF"
+            />
+          }
+        />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+        <SettingRow
+          icon="heart"
+          title={language === "am" ? "የምልጃ ጸሎት ማሳሰቢያ" : "Intercession Reminder"}
+          detail={language === "am" ? "እሑድ ምሽት 12:00 የሚጸልዩላቸውን ያስታውሳል" : "Sunday 6:00 PM, names from your intercession list"}
+          accessory={
+            <Switch
+              value={preferences.intercessionReminderEnabled !== false}
+              onValueChange={(val) => updatePreferences({ intercessionReminderEnabled: val })}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor="#FFFFFF"
+            />
+          }
+        />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+        <SettingRow
+          icon="download"
+          title={language === "am" ? "የቅጂ ማስቀመጫ ማሳሰቢያ" : "Backup Reminder"}
+          detail={
+            preferences.lastBackupAt
+              ? language === "am"
+                ? `መጨረሻ ቅጂ፦ ${new Date(preferences.lastBackupAt).toLocaleDateString()}`
+                : `Last backup: ${new Date(preferences.lastBackupAt).toLocaleDateString()}`
+              : language === "am"
+              ? "እስካሁን ቅጂ አልተቀመጠም"
+              : "No backup exported yet"
+          }
+          accessory={
+            <Switch
+              value={preferences.backupReminderEnabled !== false}
+              onValueChange={(val) => updatePreferences({ backupReminderEnabled: val })}
               trackColor={{ false: colors.border, true: colors.primary }}
               thumbColor="#FFFFFF"
             />

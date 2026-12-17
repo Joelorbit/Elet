@@ -18,6 +18,7 @@ import {
   Search as LucideSearch,
   ArrowRight as LucideArrowRight,
   ArrowLeft as LucideArrowLeft,
+  Share2 as LucideShare2,
   ChevronRight as LucideChevronRight,
   ChevronLeft as LucideChevronLeft,
   ChevronDown as LucideChevronDown,
@@ -209,6 +210,7 @@ const ICON_MAP: Record<string, React.ComponentType<LucideProps>> = {
   edit: LucideEdit2,
   "edit-2": LucideEdit2,
   pencil: LucidePencil,
+  share: LucideShare2,
 };
 
 export function LucideIcon({

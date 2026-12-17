@@ -64,6 +64,7 @@ class EletBootReceiver : BroadcastReceiver() {
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" -> {
                 try {
                     EletAlarmScheduler.armAll(context)
+                    EletHomeWidgetProvider.refreshAll(context)
                 } catch (_: Exception) {}
             }
         }
