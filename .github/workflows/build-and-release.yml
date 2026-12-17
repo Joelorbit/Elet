@@ -79,6 +79,14 @@ jobs:
           console.log(`Validated ${expected}`);
           NODE
 
+      - name: 📝 Release notes are plain text
+        # Apps before 2.1.0 show the release body raw in the update dialog.
+        run: |
+          if grep -nE '^#|\*\*|`|<!--' RELEASE_NOTES.md; then
+            echo "::error::RELEASE_NOTES.md must be plain text (no #, **, backticks or HTML comments)."
+            exit 1
+          fi
+
       - name: 🔍 TypeScript validation
         run: npx tsc --noEmit
 
