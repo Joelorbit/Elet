@@ -63,7 +63,7 @@ const practiceCards: PracticeCardConfig[] = [
 ];
 
 export default function PracticeScreen() {
-  const { preferences, prayers, readingProgress, dailyPracticeDates, confessionSessions, intercessions } = useAppStore();
+  const { preferences, prayers, readingPlans, dailyPracticeDates, confessionSessions, intercessions } = useAppStore();
   const colors = useAppColors();
   const language = preferences.language;
   const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
@@ -76,11 +76,15 @@ export default function PracticeScreen() {
 
   const streak = useMemo(() => {
     return calculatePracticeStreak(dailyPracticeDates, new Date());
-  }, [dailyPracticeDates]);
+  }, [dailyPracticeDates, todayKey]);
 
   const getMeta = (section: string) => {
     if (section === "prayer") return `${completedPrayerCount}/${prayers.length}`;
-    if (section === "readings") return `${readingProgress.completedIds.length}`;
+    if (section === "readings") {
+      const plans = readingPlans ?? [];
+      const done = plans.filter((r) => r.completedDates?.includes(todayKey)).length;
+      return `${done}/${plans.length}`;
+    }
     if (section === "intercessions") return `${intercessions.filter((item) => !item.archived).length}`;
     if (section === "confession") return confessionSessions.length ? t("saved") : t("sensitive");
     return t("fasting");

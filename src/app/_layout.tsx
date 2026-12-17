@@ -1,10 +1,10 @@
 import { PostHogProvider } from "posthog-react-native";
 import React, { useEffect } from "react";
-import { Stack } from "expo-router";
-import { Platform, StyleSheet, View, ActivityIndicator, AppState } from "react-native";
+import { Stack, router } from "expo-router";
+import { Platform, StyleSheet, View, ActivityIndicator } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as SplashScreen from "expo-splash-screen";
-import { getAlarmLaunchData, clearAlarmLaunchData } from "@/src/shared/utils/native-alarm";
+import { isNativeAlarmAvailable } from "@/src/shared/utils/native-alarm";
 import {
   useFonts,
   Outfit_400Regular,
@@ -110,7 +110,7 @@ function WebContainer({ children }: { children: React.ReactNode }) {
 }
 
 function MainAppShell() {
-  const { isLocked, isAuthenticating, authenticate } = useAppLock();
+  const { isLocked, isAuthenticating, authenticate, lastError } = useAppLock();
   const { preferences } = useAppStore();
   const [activeAlarm, setActiveAlarm] = React.useState<{
     titleAm: string;
@@ -122,79 +122,64 @@ function MainAppShell() {
   useEffect(() => {
     if (Platform.OS === "web") return;
 
-    const checkNativeAlarm = async () => {
-      try {
-        const data = await getAlarmLaunchData();
-        if (data && data.alarmMode === "full_alarm") {
-          setActiveAlarm({
-            titleAm: data.titleAm || "የጸሎት ሰዓት ደርሷል",
-            titleEn: data.titleEn || "Canonical Prayer Time",
-            subtitleAm: data.subtitleAm || "",
-            subtitleEn: data.subtitleEn || "",
-          });
-          await clearAlarmLaunchData();
-        }
-      } catch (e) {}
+    // On Android the native ringer (EletAlarmActivity) handles full alarms, even with the
+    // app closed. The in-app alarm screen is only for platforms without it (iOS).
+    const showInAppAlarm = !isNativeAlarmAvailable();
+
+    const toAlarm = (content: Notifications.NotificationContent) => {
+      const { data, title, body } = content;
+      return {
+        titleAm: (data?.titleAm as string) || title || "የጸሎት ሰዓት ደርሷል",
+        titleEn: (data?.titleEn as string) || title || "Canonical Prayer Time",
+        subtitleAm: (data?.subtitleAm as string) || body || "",
+        subtitleEn: (data?.subtitleEn as string) || body || "",
+      };
     };
 
-    // Check on mount
-    checkNativeAlarm();
-
-    const appStateSub = AppState.addEventListener("change", (state) => {
-      if (state === "active") {
-        checkNativeAlarm();
+    const handleResponse = (response: Notifications.NotificationResponse | null) => {
+      if (!response) return;
+      const content = response.notification.request.content;
+      const data = content.data ?? {};
+      if (data.alarmMode === "full_alarm" && showInAppAlarm) {
+        setActiveAlarm(toAlarm(content));
+        return;
       }
-    });
-
-    Notifications.getLastNotificationResponseAsync().then((response) => {
-      if (response) {
-        const { data, title, body } = response.notification.request.content;
-        if (data?.alarmMode === "full_alarm") {
-          setActiveAlarm({
-            titleAm: (data?.titleAm as string) || title || "የጸሎት ሰዓት ደርሷል",
-            titleEn: (data?.titleEn as string) || title || "Canonical Prayer Time",
-            subtitleAm: (data?.subtitleAm as string) || body || "",
-            subtitleEn: (data?.subtitleEn as string) || body || "",
-          });
-        }
+      if (typeof data.route === "string" && data.route.startsWith("/")) {
+        // Let the navigator mount before routing from a cold start.
+        setTimeout(() => {
+          try {
+            router.push(data.route as never);
+          } catch {}
+        }, 300);
       }
-    }).catch(() => {});
+    };
+
+    try {
+      const launchResponse = Notifications.getLastNotificationResponse();
+      if (launchResponse) {
+        handleResponse(launchResponse);
+        Notifications.clearLastNotificationResponse();
+      }
+    } catch {}
 
     const subReceived = Notifications.addNotificationReceivedListener((notification) => {
-      const { data, title, body } = notification.request.content;
-      if (data?.alarmMode === "full_alarm") {
-        setActiveAlarm({
-          titleAm: (data?.titleAm as string) || title || "የጸሎት ሰዓት ደርሷል",
-          titleEn: (data?.titleEn as string) || title || "Canonical Prayer Time",
-          subtitleAm: (data?.subtitleAm as string) || body || "",
-          subtitleEn: (data?.subtitleEn as string) || body || "",
-        });
+      if (showInAppAlarm && notification.request.content.data?.alarmMode === "full_alarm") {
+        setActiveAlarm(toAlarm(notification.request.content));
       }
     });
 
-    const subResponse = Notifications.addNotificationResponseReceivedListener((response) => {
-      const { data, title, body } = response.notification.request.content;
-      if (data?.alarmMode === "full_alarm") {
-        setActiveAlarm({
-          titleAm: (data?.titleAm as string) || title || "የጸሎት ሰዓት ደርሷል",
-          titleEn: (data?.titleEn as string) || title || "Canonical Prayer Time",
-          subtitleAm: (data?.subtitleAm as string) || body || "",
-          subtitleEn: (data?.subtitleEn as string) || body || "",
-        });
-      }
-    });
+    const subResponse = Notifications.addNotificationResponseReceivedListener(handleResponse);
 
     return () => {
       subReceived.remove();
       subResponse.remove();
-      appStateSub.remove();
     };
   }, []);
 
   return (
     <WebContainer>
       {isLocked && (
-        <AppLockScreen onUnlock={authenticate} isAuthenticating={isAuthenticating} />
+        <AppLockScreen onUnlock={authenticate} isAuthenticating={isAuthenticating} errorMessage={lastError} />
       )}
       <Stack
         screenOptions={{

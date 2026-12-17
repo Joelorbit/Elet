@@ -36,7 +36,7 @@ export default function OnboardingScreen() {
   };
 
   return (
-    <AppScreen bottomSafeArea>
+    <AppScreen scroll bottomSafeArea>
       <View style={styles.container}>
         {/* Top Minimal Language Pill Switcher */}
         <View style={styles.topBar}>
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 8,
     paddingVertical: 8,
-    minHeight: "100%",
+    gap: 24,
   },
   topBar: {
     flexDirection: "row",

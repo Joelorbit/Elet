@@ -119,7 +119,7 @@ export function FullscreenAlarmModal({
           <Pressable 
             onPress={async () => {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-              await scheduleTestAlarmInSeconds(300, language);
+              await scheduleTestAlarmInSeconds(600, language, { titleAm, titleEn, subtitleAm, subtitleEn });
               onClose();
             }}
             style={({ pressed }) => [
@@ -129,7 +129,7 @@ export function FullscreenAlarmModal({
           >
             <LucideIcon name="clock" size={20} color="#FFFFFF" />
             <Text tone="title" style={[styles.secondaryBtnText, { color: '#FFFFFF' }]}>
-              {language === 'am' ? 'ከ5 ደቂቃ በኋላ (Snooze)' : 'Snooze (5 Minutes)'}
+              {language === 'am' ? 'ለ10 ደቂቃ አዘግይ' : 'Snooze 10 min'}
             </Text>
           </Pressable>
 

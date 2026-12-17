@@ -10,6 +10,17 @@ import android.widget.RemoteViews
 
 /** Small, dependency-free Android home widget. It uses the platform RemoteViews API. */
 class EletHomeWidgetProvider : AppWidgetProvider() {
+    companion object {
+        /** Redraws every placed widget, e.g. after the app language changes. */
+        fun refreshAll(context: Context) {
+            try {
+                val manager = AppWidgetManager.getInstance(context)
+                val ids = manager.getAppWidgetIds(android.content.ComponentName(context, EletHomeWidgetProvider::class.java))
+                if (ids.isNotEmpty()) EletHomeWidgetProvider().onUpdate(context, manager, ids)
+            } catch (_: Exception) {}
+        }
+    }
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -17,9 +28,17 @@ class EletHomeWidgetProvider : AppWidgetProvider() {
     ) {
         appWidgetIds.forEach { appWidgetId ->
             val views = RemoteViews(context.packageName, R.layout.elet_home_widget)
-            views.setContentDescription(R.id.elet_widget_root, "Elet quick access: prayer, calendar, and scripture")
+            val am = EletAlarmScheduler.language(context) != "en"
+            views.setContentDescription(
+                R.id.elet_widget_root,
+                if (am) "ዕለት፦ ጸሎት፣ ቀን መቁጠሪያና ቅዱስ ቃል" else "Elet quick access: prayer, calendar, and scripture"
+            )
+            views.setTextViewText(R.id.elet_widget_subtitle, if (am) "ፈጣን መግቢያ" else "Quick access")
+            views.setTextViewText(R.id.elet_widget_prayer, if (am) "ጸሎት" else "Prayer")
+            views.setTextViewText(R.id.elet_widget_calendar, if (am) "ቀን መቁጠሪያ" else "Calendar")
+            views.setTextViewText(R.id.elet_widget_scripture, if (am) "ቅዱስ ቃል" else "Scripture")
 
-            bindRoute(context, views, appWidgetId, R.id.elet_widget_prayer, "elet:///practice/prayers", 1)
+            bindRoute(context, views, appWidgetId, R.id.elet_widget_prayer, "elet:///practice/prayer", 1)
             bindRoute(context, views, appWidgetId, R.id.elet_widget_calendar, "elet:///calendar", 2)
             bindRoute(context, views, appWidgetId, R.id.elet_widget_scripture, "elet:///daily-scripture", 3)
 

@@ -30,6 +30,8 @@ interface RollerTimePickerModalProps {
   initialHour24?: number;
   initialMinute?: number;
   initialMode?: "full_alarm" | "notification_only";
+  /** Current repeat days (0 = Sunday). Keeps the user's choice when only the time changes. */
+  initialRepeatDays?: number[];
   language?: AppLanguage;
   title?: string;
   onSave: (value: RollerTimeValue) => void;
@@ -46,6 +48,7 @@ export function RollerTimePickerModal({
   initialHour24 = 7,
   initialMinute = 0,
   initialMode,
+  initialRepeatDays,
   language = "am",
   title,
   onSave,
@@ -68,6 +71,7 @@ export function RollerTimePickerModal({
   const [showFullscreenAlarmTest, setShowFullscreenAlarmTest] = useState(false);
   const [vibrateEnabled, setVibrateEnabled] = useState(true);
   const [repeatType, setRepeatType] = useState<"everyday" | "weekdays" | "weekends" | "once_a_week">("everyday");
+  const [weeklyDay, setWeeklyDay] = useState<number>(new Date().getDay());
   const [soundType, setSoundType] = useState<"sacred_chime" | "church_bell" | "gentle_morning">("sacred_chime");
 
   useEffect(() => {
@@ -80,8 +84,21 @@ export function RollerTimePickerModal({
       if (initialMode) {
         setAlarmMode(initialMode);
       }
+      const days = [...(initialRepeatDays ?? [])].sort().join(",");
+      if (!initialRepeatDays || initialRepeatDays.length === 0 || initialRepeatDays.length === 7) {
+        setRepeatType("everyday");
+      } else if (days === "1,2,3,4,5") {
+        setRepeatType("weekdays");
+      } else if (days === "0,6") {
+        setRepeatType("weekends");
+      } else {
+        setRepeatType("once_a_week");
+        setWeeklyDay(initialRepeatDays[0]);
+      }
     }
-  }, [visible, initialHour24, initialMinute, initialMode]);
+    // Only reset when the picker opens, not on every parent re-render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
 
   // Compute 24-hour value
   const current24Hour = useMemo(() => {
@@ -100,7 +117,7 @@ export function RollerTimePickerModal({
     let repeatDays: number[] = [0, 1, 2, 3, 4, 5, 6];
     if (repeatType === "weekdays") repeatDays = [1, 2, 3, 4, 5];
     if (repeatType === "weekends") repeatDays = [0, 6];
-    if (repeatType === "once_a_week") repeatDays = [new Date().getDay()];
+    if (repeatType === "once_a_week") repeatDays = [weeklyDay];
 
     onSave({
       hour24: current24Hour,
@@ -113,50 +130,28 @@ export function RollerTimePickerModal({
     onClose();
   };
 
+  // Hour, minute and AM/PM are one clock value. Stepping it as minutes-of-day avoids
+  // nested state updates (which double-fire under StrictMode) and keeps AM/PM correct.
+  const timeRef = useRef(0);
+  timeRef.current = current24Hour * 60 + selectedMinute;
+
+  const setTotalMinutes = (total: number) => {
+    const t = ((total % 1440) + 1440) % 1440;
+    timeRef.current = t;
+    const h24 = Math.floor(t / 60);
+    setSelectedHour(h24 % 12 === 0 ? 12 : h24 % 12);
+    setSelectedPeriod(h24 >= 12 ? "PM" : "AM");
+    setSelectedMinute(t % 60);
+  };
+
   const cycleHour = (direction: "up" | "down") => {
     void Haptics.selectionAsync().catch(() => {});
-    if (direction === "up") {
-      // Rolling up (earlier in time): 1 -> 12, 12 -> 11 ...
-      setSelectedHour((prev) => {
-        if (prev === 12) {
-          setSelectedPeriod((p) => (p === "AM" ? "PM" : "AM"));
-          return 11;
-        }
-        return prev === 1 ? 12 : prev - 1;
-      });
-    } else {
-      // Rolling down (later in time): 11 -> 12, 12 -> 1 ...
-      setSelectedHour((prev) => {
-        if (prev === 11) {
-          setSelectedPeriod((p) => (p === "AM" ? "PM" : "AM"));
-          return 12;
-        }
-        return prev === 12 ? 1 : prev + 1;
-      });
-    }
+    setTotalMinutes(timeRef.current + (direction === "up" ? -60 : 60));
   };
 
   const cycleMinute = (direction: "up" | "down") => {
     void Haptics.selectionAsync().catch(() => {});
-    if (direction === "up") {
-      // Rolling up (earlier in time): 00 -> 59 (also roll hour up)
-      setSelectedMinute((prev) => {
-        if (prev === 0) {
-          cycleHour("up");
-          return 59;
-        }
-        return prev - 1;
-      });
-    } else {
-      // Rolling down (later in time): 59 -> 00 (also roll hour down)
-      setSelectedMinute((prev) => {
-        if (prev === 59) {
-          cycleHour("down");
-          return 0;
-        }
-        return prev + 1;
-      });
-    }
+    setTotalMinutes(timeRef.current + (direction === "up" ? -1 : 1));
   };
 
   const togglePeriod = () => {

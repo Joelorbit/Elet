@@ -1,4 +1,4 @@
-const { withAndroidManifest, withMainActivity, withMainApplication, withDangerousMod, withAppBuildGradle } = require('@expo/config-plugins');
+const { withAndroidManifest, withMainApplication, withDangerousMod, withAppBuildGradle } = require('@expo/config-plugins');
 const fs = require('fs');
 const path = require('path');
 
@@ -15,7 +15,15 @@ function withAlarmFiles(config) {
       fs.mkdirSync(targetJavaDir, { recursive: true });
       fs.mkdirSync(targetRawDir, { recursive: true });
 
-      const files = ['EletAlarmReceiver.kt', 'EletAlarmModule.kt', 'EletAlarmPackage.kt', 'EletHomeWidgetProvider.kt'];
+      const files = [
+        'EletAlarmScheduler.kt',
+        'EletAlarmReceiver.kt',
+        'EletAlarmService.kt',
+        'EletAlarmActivity.kt',
+        'EletAlarmModule.kt',
+        'EletAlarmPackage.kt',
+        'EletHomeWidgetProvider.kt',
+      ];
       for (const file of files) {
         const src = path.join(projectRoot, 'native-android', file);
         const dest = path.join(targetJavaDir, file);
@@ -51,25 +59,88 @@ function withAlarmFiles(config) {
   ]);
 }
 
+function upsertByName(list, name, entry) {
+  const index = list.findIndex((item) => item.$ && item.$['android:name'] === name);
+  if (index >= 0) list[index] = entry;
+  else list.push(entry);
+}
+
+const ALARM_PERMISSIONS = [
+  'android.permission.FOREGROUND_SERVICE',
+  'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+  'android.permission.SYSTEM_ALERT_WINDOW',
+  // Android 14+ denies SCHEDULE_EXACT_ALARM by default on fresh installs. USE_EXACT_ALARM
+  // is granted at install for alarm apps (Android 13+), so prayer alarms stay exact.
+  'android.permission.USE_EXACT_ALARM',
+  'android.permission.SCHEDULE_EXACT_ALARM',
+  'android.permission.USE_FULL_SCREEN_INTENT',
+  'android.permission.RECEIVE_BOOT_COMPLETED',
+  'android.permission.WAKE_LOCK',
+  'android.permission.VIBRATE',
+];
+
 function withAlarmReceiverManifest(config) {
   return withAndroidManifest(config, (config) => {
-    const mainApplication = config.modResults.manifest.application[0];
-    if (!mainApplication.receiver) {
-      mainApplication.receiver = [];
+    const manifest = config.modResults.manifest;
+    manifest['uses-permission'] = manifest['uses-permission'] || [];
+    for (const permission of ALARM_PERMISSIONS) {
+      const exists = manifest['uses-permission'].some((p) => p.$ && p.$['android:name'] === permission);
+      if (!exists) manifest['uses-permission'].push({ $: { 'android:name': permission } });
     }
 
-    const alreadyHasReceiver = mainApplication.receiver.some(
-      (r) => r.$ && r.$['android:name'] === '.EletAlarmReceiver'
-    );
+    const mainApplication = manifest.application[0];
+    mainApplication.receiver = mainApplication.receiver || [];
+    mainApplication.service = mainApplication.service || [];
+    mainApplication.activity = mainApplication.activity || [];
 
-    if (!alreadyHasReceiver) {
-      mainApplication.receiver.push({
-        $: {
-          'android:name': '.EletAlarmReceiver',
-          'android:exported': 'false',
+    upsertByName(mainApplication.receiver, '.EletAlarmReceiver', {
+      $: {
+        'android:name': '.EletAlarmReceiver',
+        'android:exported': 'false',
+      },
+    });
+
+    upsertByName(mainApplication.receiver, '.EletBootReceiver', {
+      $: {
+        'android:name': '.EletBootReceiver',
+        'android:exported': 'true',
+      },
+      'intent-filter': [
+        {
+          action: [
+            'android.intent.action.BOOT_COMPLETED',
+            'android.intent.action.MY_PACKAGE_REPLACED',
+            'android.intent.action.TIME_SET',
+            'android.intent.action.TIMEZONE_CHANGED',
+            'android.intent.action.QUICKBOOT_POWERON',
+            'com.htc.intent.action.QUICKBOOT_POWERON',
+            'android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED',
+          ].map((name) => ({ $: { 'android:name': name } })),
         },
-      });
-    }
+      ],
+    });
+
+    upsertByName(mainApplication.service, '.EletAlarmService', {
+      $: {
+        'android:name': '.EletAlarmService',
+        'android:exported': 'false',
+        'android:foregroundServiceType': 'mediaPlayback',
+      },
+    });
+
+    upsertByName(mainApplication.activity, '.EletAlarmActivity', {
+      $: {
+        'android:name': '.EletAlarmActivity',
+        'android:exported': 'false',
+        'android:showWhenLocked': 'true',
+        'android:turnScreenOn': 'true',
+        'android:excludeFromRecents': 'true',
+        'android:launchMode': 'singleTask',
+        'android:taskAffinity': 'me.eyuel.elet.alarm',
+        'android:screenOrientation': 'portrait',
+        'android:theme': '@android:style/Theme.DeviceDefault.NoActionBar',
+      },
+    });
 
     const hasWidgetReceiver = mainApplication.receiver.some(
       (r) => r.$ && r.$['android:name'] === '.EletHomeWidgetProvider'
@@ -94,73 +165,6 @@ function withAlarmReceiverManifest(config) {
       });
     }
 
-    return config;
-  });
-}
-
-function withAlarmMainActivity(config) {
-  return withMainActivity(config, (config) => {
-    let contents = config.modResults.contents;
-
-    if (!contents.includes('alarmLaunchData')) {
-      if (!contents.includes('import org.json.JSONObject')) {
-        contents = contents.replace(
-          /package me\.eyuel\.elet\n/,
-          'package me.eyuel.elet\nimport org.json.JSONObject\n'
-        );
-      }
-
-      const companionCode = `  companion object {
-    var alarmLaunchData: String? = null
-  }
-
-  private fun checkAlarmIntent(intent: android.content.Intent?) {
-    if (intent?.getStringExtra("alarmMode") == "full_alarm") {
-      val json = JSONObject()
-      json.put("titleAm", intent.getStringExtra("titleAm") ?: "")
-      json.put("titleEn", intent.getStringExtra("titleEn") ?: "")
-      json.put("subtitleAm", intent.getStringExtra("subtitleAm") ?: "")
-      json.put("subtitleEn", intent.getStringExtra("subtitleEn") ?: "")
-      json.put("alarmMode", "full_alarm")
-      alarmLaunchData = json.toString()
-    }
-  }
-`;
-      contents = contents.replace(
-        /class MainActivity : ReactActivity\(\) {/,
-        `class MainActivity : ReactActivity() {\n${companionCode}`
-      );
-
-      contents = contents.replace(
-        /super\.onCreate\(null\)/,
-        'super.onCreate(null)\n    checkAlarmIntent(intent)'
-      );
-
-      if (!contents.includes('onNewIntent')) {
-        const onNewIntentCode = `
-  override fun onNewIntent(intent: android.content.Intent) {
-    super.onNewIntent(intent)
-    setIntent(intent)
-    checkAlarmIntent(intent)
-    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
-      setShowWhenLocked(true)
-      setTurnScreenOn(true)
-    }
-  }
-`;
-        contents = contents.replace(
-          /super\.onCreate\(null\)[\s\S]*?\n  \}/,
-          (match) => `${match}\n${onNewIntentCode}`
-        );
-      } else {
-        contents = contents.replace(
-          /setIntent\(intent\)/,
-          'setIntent(intent)\n    checkAlarmIntent(intent)'
-        );
-      }
-    }
-
-    config.modResults.contents = contents;
     return config;
   });
 }
@@ -212,7 +216,6 @@ function withAndroidAbiSplits(config) {
 module.exports = function withAndroidAlarmOverlay(config) {
   config = withAlarmFiles(config);
   config = withAlarmReceiverManifest(config);
-  config = withAlarmMainActivity(config);
   config = withAlarmMainApplication(config);
   config = withAndroidAbiSplits(config);
   return config;

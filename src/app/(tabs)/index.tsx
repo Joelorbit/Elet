@@ -48,7 +48,7 @@ export default function TodayScreen() {
   const {
     preferences,
     prayers,
-    readingProgress,
+    readingPlans,
     dailyPracticeDates,
     fastingPreferences,
     setLanguage,
@@ -65,6 +65,7 @@ export default function TodayScreen() {
   const completedPrayers = prayers.filter((prayer) => prayer.completedDates.includes(todayKey)).length;
   const nextPrayer = prayers.find((prayer) => !prayer.completedDates.includes(todayKey)) || prayers[0];
   const nextReading = getDailyReading(date.day);
+  const readingDoneToday = (readingPlans ?? []).some((r) => r.completedDates?.includes(todayKey));
   const dailyBible = getDailyBibleReference(now, language);
 
   return (
@@ -228,8 +229,8 @@ export default function TodayScreen() {
             </View>
             <View style={styles.rowRight}>
               <Pill
-                label={readingProgress.completedIds.includes(nextReading.id) ? t("completed") : t("open")}
-                tone={readingProgress.completedIds.includes(nextReading.id) ? "primary" : "gold"}
+                label={readingDoneToday ? t("completed") : t("open")}
+                tone={readingDoneToday ? "primary" : "gold"}
               />
               <View style={[styles.cardArrow, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
                 <LucideIcon name="chevron-right" size={18} color={colors.primary} strokeWidth={2.4} />

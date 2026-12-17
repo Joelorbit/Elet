@@ -4,8 +4,7 @@ import { cacheDirectory, writeAsStringAsync, readAsStringAsync, EncodingType } f
 import { shareAsync } from "expo-sharing";
 import { getDocumentAsync } from "expo-document-picker";
 import * as Clipboard from "expo-clipboard";
-import { FullscreenAlarmModal } from "@/src/features/liturgy/components/fullscreen-alarm";
-import React, { useState, useCallback } from "react";
+import React, { useState } from "react";
 import { Alert, Platform, Pressable, Share, StyleSheet, Switch, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
@@ -27,17 +26,10 @@ import {
   useAppColors,
 } from "@/src/theme/app-ui";
 import { useAppStore } from "@/src/features/settings/store/app-store";
-import {
-  sendTestNotificationNow,
-  scheduleTestAlarmInSeconds,
-  openAlarmSettings,
-  openBatterySettings,
-  openFullScreenIntentSettings,
-  hasFullScreenIntentPermission,
-  hasExactAlarmPermission,
-} from "@/src/features/settings/utils/reminders";
 import { translate } from "@/src/shared/utils/i18n";
 import { promptUpdateCheck, type ReleaseInfo } from "@/src/shared/utils/update-checker";
+import { authenticateDevice } from "@/src/features/auth/hooks/use-app-lock";
+import { AlarmReadinessPanel } from "@/src/features/settings/components/alarm-readiness-panel";
 import type { AppLockMode, AutoLockTimeout, ThemeMode } from "@/src/types/app";
 
 export default function SettingsScreen() {
@@ -50,30 +42,6 @@ export default function SettingsScreen() {
   const [showReminderPicker, setShowReminderPicker] = useState(false);
   const [showFastingPicker, setShowFastingPicker] = useState(false);
   const [showAlarmDiagnostic, setShowAlarmDiagnostic] = useState(false);
-  const [alarmPermStatus, setAlarmPermStatus] = useState<{
-    notifications: boolean;
-    exactAlarm: boolean;
-    fullScreenIntent: boolean;
-  } | null>(null);
-
-  const checkAlarmPermissions = useCallback(async () => {
-    if (Platform.OS !== "android") {
-      setAlarmPermStatus({ notifications: true, exactAlarm: true, fullScreenIntent: true });
-      return;
-    }
-    try {
-      const Notifications = await import("expo-notifications");
-      const settings = await Notifications.getPermissionsAsync();
-      const notifGranted = settings.granted;
-      const fsGranted = await hasFullScreenIntentPermission();
-      const exactGranted = await hasExactAlarmPermission();
-      setAlarmPermStatus({ notifications: notifGranted, exactAlarm: exactGranted, fullScreenIntent: fsGranted });
-    } catch {
-      setAlarmPermStatus({ notifications: false, exactAlarm: false, fullScreenIntent: false });
-    }
-  }, []);
-
-  const [showFullscreenAlarm, setShowFullscreenAlarm] = useState(false);
   const [updateReleaseInfo, setUpdateReleaseInfo] = useState<ReleaseInfo | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
 
@@ -84,8 +52,27 @@ export default function SettingsScreen() {
 
   const currentTimeout: AutoLockTimeout = preferences.autoLockTimeout || "immediately";
 
-  const handleSelectBiometricMode = (mode: AppLockMode) => {
+  const handleSelectBiometricMode = async (mode: AppLockMode) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (mode !== "none" && Platform.OS !== "web") {
+      // Confirm the lock actually works on this phone before turning it on,
+      // so nobody can lock themselves out.
+      const result = await authenticateDevice(
+        language,
+        language === "am" ? "መቆለፊያውን ለማብራት ማንነትዎን ያረጋግጡ" : "Confirm to turn on Elet lock"
+      );
+      if (!result.success) {
+        if (result.reason === "no_device_security") {
+          Alert.alert(
+            language === "am" ? "የስልክ መቆለፊያ ያስፈልጋል" : "Screen lock required",
+            language === "am"
+              ? "ዕለትን ለመቆለፍ መጀመሪያ በስልክዎ ቅንብሮች ውስጥ ፒን፣ ፓተርን፣ የጣት አሻራ ወይም የፊት መክፈቻ ያዘጋጁ።"
+              : "Set a PIN, pattern, fingerprint or face unlock in your phone's settings first, then turn on Elet lock."
+          );
+        }
+        return;
+      }
+    }
     updatePreferences({
       appLockMode: mode,
       appLockEnabled: mode !== "none",
@@ -431,191 +418,10 @@ export default function SettingsScreen() {
           onPress={() => {
             const next = !showAlarmDiagnostic;
             setShowAlarmDiagnostic(next);
-            if (next) void checkAlarmPermissions();
           }}
         />
 
-        {showAlarmDiagnostic && (
-          <View style={{ marginTop: 8, padding: 12, backgroundColor: colors.secondary, borderRadius: 14, gap: 10, borderWidth: 1, borderColor: colors.primary }}>
-            <Text tone="title" style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>
-              {language === "am" ? "የማሳወቂያና የደወል ፍተሻ ውጤት" : "Alarm System Diagnostic Status"}
-            </Text>
-
-            <View style={{ gap: 6 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <Text style={{ fontSize: 12, color: colors.text }}>
-                  {language === "am" ? "• የስርዓት ማሳወቂያ ፈቃድ" : "• System Notification Permission"}
-                </Text>
-                <Pill label={alarmPermStatus?.notifications ? (language === "am" ? "ተፈቅዷል ✓" : "Granted ✓") : (language === "am" ? "አልተፈቀደም ✗" : "Not Granted ✗")} tone={alarmPermStatus?.notifications ? "primary" : "danger"} />
-              </View>
-
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <Text style={{ fontSize: 12, color: colors.text }}>
-                  {language === "am" ? "• ትክክለኛ የደወል አገልግሎት (Exact Alarms)" : "• Exact Alarm Clock Service"}
-                </Text>
-                <Pill
-                  label={alarmPermStatus?.exactAlarm ? (language === "am" ? "ንቁ ✓" : "Granted ✓") : (language === "am" ? "አልተፈቀደም ✗" : "Not granted ✗")}
-                  tone={alarmPermStatus?.exactAlarm ? "primary" : "danger"}
-                />
-              </View>
-
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <Text style={{ fontSize: 12, color: colors.text }}>
-                  {language === "am" ? "• ሙሉ ገጽ ደወል ፈቃድ (Full-Screen Alarms)" : "• Full-Screen Alarm Permission"}
-                </Text>
-                <Pill
-                  label={
-                    alarmPermStatus?.fullScreenIntent !== false
-                      ? (language === "am" ? "ተፈቅዷል ✓" : "Granted ✓")
-                      : (language === "am" ? "አልተፈቀደም ✗" : "Not Granted ✗")
-                  }
-                  tone={alarmPermStatus?.fullScreenIntent !== false ? "primary" : "danger"}
-                />
-              </View>
-
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <Text style={{ fontSize: 12, color: colors.text }}>
-                  {language === "am" ? "• የድምፅና ንዝረት ቻናሎች (Channels)" : "• Sound & Vibration Channels"}
-                </Text>
-                <Pill label="5 Channels" tone="primary" />
-              </View>
-            </View>
-
-            <View style={{ gap: 8, marginTop: 8 }}>
-              <Pressable
-                onPress={() => {
-                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-                  setShowFullscreenAlarm(true);
-                }}
-                style={{ backgroundColor: colors.primary, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 12, alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                  <LucideIcon name="bell-ring" size={20} color="#FFFFFF" strokeWidth={2.5} />
-                  <Text tone="title" style={{ fontSize: 13, fontWeight: "800", color: "#FFFFFF" }}>
-                    {language === "am" ? "ሙሉ ገጽ ደወል ሙከራ (Test Alarm)" : "Test Fullscreen Alarm"}
-                  </Text>
-                </View>
-                <LucideIcon name="chevron-right" size={18} color="#FFFFFF" />
-              </Pressable>
-
-              <Pressable
-                onPress={async () => {
-                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-                  const ok = await scheduleTestAlarmInSeconds(5, language);
-                  if (ok) {
-                    Alert.alert(
-                      language === "am" ? "የ5 ሰከንድ ደወል ተይዟል!" : "5-Second Alarm Scheduled!",
-                      language === "am"
-                        ? "አሁን መተግበሪያውን ዘግተው ወደ ሌላ መተግበሪያ (ወይም Home Screen) ይሂዱ። በ5 ሰከንድ ውስጥ ደውሎ በላዩ ላይ ይከፈታል።"
-                        : "Minimize Elet or switch apps. In 5 seconds, the alarm will ring; Android may show it full-screen or as an alarm alert depending on device state and permissions."
-                    );
-                  } else {
-                    Alert.alert("Error", "Could not schedule alarm.");
-                  }
-                }}
-                style={{ backgroundColor: colors.gold, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 12, alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                  <LucideIcon name="timer" size={20} color="#FFFFFF" strokeWidth={2.5} />
-                  <Text tone="title" style={{ fontSize: 13, fontWeight: "800", color: "#FFFFFF" }}>
-                    {language === "am" ? "የ5 ሰከንድ ደወል ሙከራ (በሌሎች ላይ)" : "Test Alarm Over Other Apps (5s)"}
-                  </Text>
-                </View>
-                <LucideIcon name="chevron-right" size={18} color="#FFFFFF" />
-              </Pressable>
-
-              <Pressable
-                onPress={async () => {
-                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-                  const success = await sendTestNotificationNow(language);
-                  if (success) {
-                    Alert.alert(language === "am" ? "ተልኳል" : "Sent", language === "am" ? "የሙከራ ማሳወቂያው ከላይ ይገባል (Heads-up notification)" : "Test notification sent successfully");
-                  } else {
-                    Alert.alert("Error", "Could not send notification. Check permissions.");
-                  }
-                }}
-                style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 12, alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                  <LucideIcon name="bell" size={20} color={colors.primary} strokeWidth={2.5} />
-                  <Text tone="title" style={{ fontSize: 13, fontWeight: "800", color: colors.primary }}>
-                    {language === "am" ? "የማሳወቂያ ሙከራ (Test Notification)" : "Test Notification"}
-                  </Text>
-                </View>
-                <LucideIcon name="chevron-right" size={18} color={colors.primary} />
-              </Pressable>
-
-              {Platform.OS === "android" && (
-                <Pressable
-                  onPress={() => {
-                    void openAlarmSettings();
-                  }}
-                  style={{ backgroundColor: colors.gold, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 12, alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}
-                >
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                    <LucideIcon name="clock" size={20} color="#FFFFFF" strokeWidth={2.5} />
-                    <Text tone="title" style={{ fontSize: 13, fontWeight: "800", color: "#FFFFFF" }}>
-                      {language === "am" ? "የደወል ፈቃድ (Exact Alarms)" : "Exact Alarm Settings"}
-                    </Text>
-                  </View>
-                  <LucideIcon name="external-link" size={18} color="#FFFFFF" />
-                </Pressable>
-              )}
-
-              {Platform.OS === "android" && (
-                <Pressable
-                  onPress={() => {
-                    void openFullScreenIntentSettings();
-                  }}
-                  style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.gold, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 12, alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}
-                >
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                    <LucideIcon name="shield-check" size={20} color={colors.gold} strokeWidth={2.5} />
-                    <Text tone="title" style={{ fontSize: 13, fontWeight: "800", color: colors.gold }}>
-                      {language === "am" ? "የሙሉ ገጽ ፈቃድ (Full-Screen Intent)" : "Full-Screen Intent Settings"}
-                    </Text>
-                  </View>
-                  <LucideIcon name="external-link" size={18} color={colors.gold} />
-                </Pressable>
-              )}
-
-              {/* Android may restrict full-screen launches while the device is unlocked. */}
-              {Platform.OS === "android" && (
-                <View style={{ backgroundColor: colors.primaryContainer, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.primary, marginTop: 12, marginBottom: 4 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                    <LucideIcon name="alert-triangle" size={18} color={colors.primary} />
-                    <Text tone="title" style={{ fontSize: 13, fontWeight: "900", color: colors.primary }}>
-                      {language === "am" ? "አስፈላጊ ማሳሰቢያ (CRITICAL)" : "Full-Screen Alarm Requirement"}
-                    </Text>
-                  </View>
-                  <Text style={{ fontSize: 12, color: colors.text, lineHeight: 18 }}>
-                    {language === "am"
-                      ? "ሙሉ ገጽ ደወል ለማሳየት የማሳወቂያ ፈቃድና የFull-Screen Intent ፈቃድ ያስፈልጋሉ። ስልኩ ክፍት ሲሆን Android ሙሉ ገጽ ማሳያን ሊገድብ ይችላል።"
-                      : "Full-screen alarms need notification permission and Full-Screen Intent permission. While your phone is unlocked, Android may limit full-screen launches and show an alert instead."}
-                  </Text>
-                </View>
-              )}
-
-
-              {Platform.OS === "android" && (
-                <Pressable
-                  onPress={() => {
-                    void openBatterySettings();
-                  }}
-                  style={{ backgroundColor: colors.secondary, borderWidth: 1, borderColor: colors.border, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 12, alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}
-                >
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                    <LucideIcon name="battery-charging" size={20} color={colors.text} strokeWidth={2.5} />
-                    <Text tone="title" style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>
-                      {language === "am" ? "ባትሪ ያለገደብ (Unrestricted)" : "Battery Optimization"}
-                    </Text>
-                  </View>
-                  <LucideIcon name="external-link" size={18} color={colors.muted} />
-                </Pressable>
-              )}
-            </View>
-          </View>
-        )}
+        {showAlarmDiagnostic && <AlarmReadinessPanel language={language} />}
       </Card>
 
       {/* Data & Privacy Section */}
@@ -868,6 +674,7 @@ export default function SettingsScreen() {
         initialHour24={preferences.reminderHour ?? 7}
         initialMinute={preferences.reminderMinute ?? 30}
         initialMode={preferences.reminderAlarmMode ?? "full_alarm"}
+        initialRepeatDays={preferences.reminderRepeatDays}
         language={language}
         title={language === "am" ? "የዕለታዊ ማሳሰቢያ ሰዓት" : "Set Daily Reminder Time"}
         onSave={(val) => {
@@ -900,13 +707,6 @@ export default function SettingsScreen() {
           });
         }}
         onClose={() => setShowFastingPicker(false)}
-      />
-      <FullscreenAlarmModal
-        visible={showFullscreenAlarm}
-        onClose={() => setShowFullscreenAlarm(false)}
-        language={language}
-        titleAm={language === "am" ? "የጸሎት ሰዓት ደርሷል" : "Canonical Prayer Time"}
-        titleEn="Canonical Prayer Time"
       />
 
     </AppScreen>

@@ -14,9 +14,10 @@ import { useAppStore } from "@/src/features/settings/store/app-store";
 interface AppLockScreenProps {
   onUnlock: () => void;
   isAuthenticating: boolean;
+  errorMessage?: string | null;
 }
 
-export function AppLockScreen({ onUnlock, isAuthenticating }: AppLockScreenProps) {
+export function AppLockScreen({ onUnlock, isAuthenticating, errorMessage }: AppLockScreenProps) {
   const colors = useAppColors();
   const { preferences } = useAppStore();
   const language = preferences.language;
@@ -32,11 +33,15 @@ export function AppLockScreen({ onUnlock, isAuthenticating }: AppLockScreenProps
           <Text style={[styles.subtitle, { color: colors.muted }]}>
             {language === "am"
               ? "የግል መንፈሳዊ ማስታወሻዎችዎና የንስሐ ዝግጅትዎ በምስጢር የተጠበቁ ናቸው።"
-              : "Your spiritual journals, prayers, and confession preparation are safely encrypted."}
+              : "Your spiritual journals, prayers, and confession preparation stay private."}
           </Text>
         </View>
 
         <IconCircle icon="fingerprint" color="primary" size={72} />
+
+        {errorMessage ? (
+          <Text style={[styles.subtitle, { color: colors.danger }]}>{errorMessage}</Text>
+        ) : null}
 
         <View style={{ width: "100%", marginTop: 8 }}>
           <PrimaryButton
@@ -46,11 +51,13 @@ export function AppLockScreen({ onUnlock, isAuthenticating }: AppLockScreenProps
                   ? "በማረጋገጥ ላይ..."
                   : "Authenticating..."
                 : language === "am"
-                ? "በጣት አሻራ / በይለፍ ቃል ክፈት"
-                : "Unlock with Biometrics"
+                ? "በጣት አሻራ / በስልክ መክፈቻ ክፈት"
+                : "Unlock"
             }
             icon="lock-open"
-            onPress={onUnlock}
+            onPress={() => {
+              if (!isAuthenticating) void onUnlock();
+            }}
           />
         </View>
       </Card>

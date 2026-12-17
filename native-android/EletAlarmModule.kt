@@ -1,13 +1,12 @@
 package me.eyuel.elet
 
-import android.app.AlarmManager
 import android.app.NotificationManager
-import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -21,12 +20,25 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
     private val context: Context
         get() = reactApplicationContext
 
-    private val prefs: SharedPreferences
-        get() = context.getSharedPreferences("elet_alarm_ids", Context.MODE_PRIVATE)
+    /**
+     * Replaces all recurring native alarms. [specsJson] is an array of
+     * { id, hour, minute, days?: number[] (0 = Sunday), dates?: number[] (epoch ms),
+     *   titleAm, titleEn, subtitleAm, subtitleEn, kind }.
+     */
+    @ReactMethod
+    fun setAlarms(specsJson: String, language: String, snoozeMinutes: Double, promise: Promise) {
+        try {
+            EletAlarmScheduler.replaceAll(context, specsJson, language, snoozeMinutes.toInt())
+            promise.resolve(true)
+        } catch (e: Exception) {
+            promise.reject("ALARM_SET_ERROR", e.message, e)
+        }
+    }
 
+    /** One-shot alarm, used by the "test alarm" button. */
     @ReactMethod
     fun scheduleFullScreenAlarm(
-        alarmId: Int,
+        alarmId: Double,
         triggerAtMillis: Double,
         title: String,
         body: String,
@@ -35,50 +47,15 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
         promise: Promise
     ) {
         try {
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-
-            var titleAm = title
-            var titleEn = title
-            var subtitleAm = body
-            var subtitleEn = body
-
-            try {
-                if (dataJson.isNotEmpty()) {
-                    val json = JSONObject(dataJson)
-                    if (json.has("titleAm")) titleAm = json.getString("titleAm")
-                    if (json.has("titleEn")) titleEn = json.getString("titleEn")
-                    if (json.has("subtitleAm")) subtitleAm = json.getString("subtitleAm")
-                    if (json.has("subtitleEn")) subtitleEn = json.getString("subtitleEn")
-                }
-            } catch (_: Exception) {}
-
-            val intent = Intent(context, EletAlarmReceiver::class.java).apply {
-                putExtra("alarmId", alarmId)
-                putExtra("titleAm", titleAm)
-                putExtra("titleEn", titleEn)
-                putExtra("subtitleAm", subtitleAm)
-                putExtra("subtitleEn", subtitleEn)
-                putExtra("channelId", channelId)
+            val data = try { JSONObject(dataJson) } catch (_: Exception) { JSONObject() }
+            val extras = JSONObject().apply {
+                put("titleAm", data.optString("titleAm", title))
+                put("titleEn", data.optString("titleEn", title))
+                put("subtitleAm", data.optString("subtitleAm", body))
+                put("subtitleEn", data.optString("subtitleEn", body))
+                put("kind", data.optString("kind", "test"))
             }
-
-            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            } else {
-                PendingIntent.FLAG_UPDATE_CURRENT
-            }
-            val broadcastPendingIntent = PendingIntent.getBroadcast(context, alarmId, intent, flags)
-
-            // Intent to show when user taps the alarm widget in system UI
-            val showIntent = Intent(context, MainActivity::class.java).apply {
-                setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            }
-            val showPendingIntent = PendingIntent.getActivity(context, alarmId + 100000, showIntent, flags)
-
-            val triggerTimeLong = triggerAtMillis.toLong()
-            val alarmClockInfo = AlarmManager.AlarmClockInfo(triggerTimeLong, showPendingIntent)
-            alarmManager.setAlarmClock(alarmClockInfo, broadcastPendingIntent)
-
-            prefs.edit().putBoolean(alarmId.toString(), true).apply()
+            EletAlarmScheduler.scheduleOneShot(context, alarmId.toInt(), triggerAtMillis.toLong(), extras)
             promise.resolve(true)
         } catch (e: Exception) {
             promise.reject("ALARM_SCHEDULE_ERROR", e.message, e)
@@ -86,18 +63,9 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
     }
 
     @ReactMethod
-    fun cancelFullScreenAlarm(alarmId: Int, promise: Promise) {
+    fun cancelFullScreenAlarm(alarmId: Double, promise: Promise) {
         try {
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val intent = Intent(context, EletAlarmReceiver::class.java)
-            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            } else {
-                PendingIntent.FLAG_UPDATE_CURRENT
-            }
-            val pendingIntent = PendingIntent.getBroadcast(context, alarmId, intent, flags)
-            alarmManager.cancel(pendingIntent)
-            prefs.edit().remove(alarmId.toString()).apply()
+            EletAlarmScheduler.cancelOne(context, alarmId.toInt())
             promise.resolve(true)
         } catch (e: Exception) {
             promise.reject("ALARM_CANCEL_ERROR", e.message, e)
@@ -107,22 +75,7 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
     @ReactMethod
     fun cancelAllFullScreenAlarms(promise: Promise) {
         try {
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val allIds = prefs.all.keys
-            for (idStr in allIds) {
-                try {
-                    val id = idStr.toInt()
-                    val intent = Intent(context, EletAlarmReceiver::class.java)
-                    val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    } else {
-                        PendingIntent.FLAG_UPDATE_CURRENT
-                    }
-                    val pendingIntent = PendingIntent.getBroadcast(context, id, intent, flags)
-                    alarmManager.cancel(pendingIntent)
-                } catch (_: Exception) {}
-            }
-            prefs.edit().clear().apply()
+            EletAlarmScheduler.cancelAll(context)
             promise.resolve(true)
         } catch (e: Exception) {
             promise.reject("ALARM_CANCEL_ALL_ERROR", e.message, e)
@@ -130,55 +83,155 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
     }
 
     @ReactMethod
-    fun hasExactAlarmPermission(promise: Promise) {
+    fun getNextAlarmTime(promise: Promise) {
         try {
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            promise.resolve(Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms())
+            val next = EletAlarmScheduler.nextScheduledTime(context)
+            promise.resolve(next?.toDouble())
         } catch (_: Exception) {
-            promise.resolve(false)
+            promise.resolve(null)
         }
+    }
+
+    // ---- Permission status ----
+
+    @ReactMethod
+    fun getAlarmReadiness(promise: Promise) {
+        val map = com.facebook.react.bridge.Arguments.createMap()
+        map.putBoolean("exactAlarm", EletAlarmScheduler.canScheduleExact(context))
+        map.putBoolean("fullScreenIntent", canUseFullScreenIntent())
+        map.putBoolean("overlay", Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Settings.canDrawOverlays(context))
+        map.putBoolean("batteryUnrestricted", isIgnoringBatteryOptimizations())
+        map.putBoolean("notificationsEnabled", notificationsEnabled())
+        map.putBoolean("hasAutostartScreen", hasVendorBackgroundManager())
+        map.putString("manufacturer", Build.MANUFACTURER ?: "")
+        map.putInt("sdk", Build.VERSION.SDK_INT)
+        promise.resolve(map)
+    }
+
+    @ReactMethod
+    fun hasExactAlarmPermission(promise: Promise) {
+        promise.resolve(EletAlarmScheduler.canScheduleExact(context))
     }
 
     @ReactMethod
     fun hasFullScreenIntentPermission(promise: Promise) {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                promise.resolve(notificationManager.canUseFullScreenIntent())
-            } else {
-                promise.resolve(true)
-            }
-        } catch (e: Exception) {
-            promise.resolve(true)
+        promise.resolve(canUseFullScreenIntent())
+    }
+
+    private fun canUseFullScreenIntent(): Boolean = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).canUseFullScreenIntent()
+        } else true
+    } catch (_: Exception) { true }
+
+    private fun isIgnoringBatteryOptimizations(): Boolean = try {
+        (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(context.packageName)
+    } catch (_: Exception) { false }
+
+    private fun notificationsEnabled(): Boolean = try {
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled()
+    } catch (_: Exception) { true }
+
+    // ---- Settings screens ----
+
+    private fun packageUri() = Uri.parse("package:${context.packageName}")
+
+    private fun hasVendorBackgroundManager(): Boolean {
+        val maker = (Build.MANUFACTURER ?: "").lowercase()
+        return listOf(
+            "xiaomi", "redmi", "poco", "huawei", "honor", "oppo", "realme", "oneplus", "vivo",
+            "iqoo", "asus", "letv", "tecno", "infinix", "itel", "samsung", "meizu"
+        ).any { maker.contains(it) }
+    }
+
+    private fun startFirst(vararg intents: Intent): Boolean {
+        for (intent in intents) {
+            try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val activity = reactApplicationContext.currentActivity
+                if (activity != null) activity.startActivity(intent) else context.startActivity(intent)
+                return true
+            } catch (_: Exception) {}
         }
+        return false
+    }
+
+    private fun appDetails() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri())
+
+    @ReactMethod
+    fun openExactAlarmSettings(promise: Promise) {
+        val opened = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            startFirst(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri()), appDetails())
+        } else startFirst(appDetails())
+        promise.resolve(opened)
     }
 
     @ReactMethod
     fun openFullScreenIntentSettings(promise: Promise) {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                val intent = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
-                    data = Uri.parse("package:${context.packageName}")
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(intent)
-                promise.resolve(true)
-            } else {
-                promise.resolve(false)
-            }
-        } catch (e: Exception) {
-            promise.reject("SETTINGS_OPEN_ERROR", e.message, e)
+        val opened = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startFirst(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, packageUri()), appDetails())
+        } else startFirst(appDetails())
+        promise.resolve(opened)
+    }
+
+    @ReactMethod
+    fun openOverlaySettings(promise: Promise) {
+        promise.resolve(
+            startFirst(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri()), appDetails())
+        )
+    }
+
+    @ReactMethod
+    fun requestIgnoreBatteryOptimizations(promise: Promise) {
+        promise.resolve(
+            startFirst(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri()),
+                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                appDetails()
+            )
+        )
+    }
+
+    @ReactMethod
+    fun openNotificationSettings(promise: Promise) {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
         }
+        promise.resolve(startFirst(intent, appDetails()))
+    }
+
+    /** Vendor "autostart" / background-launch screens that otherwise kill alarms. */
+    private fun autostartIntents(): List<Intent> {
+        val components = listOf(
+            "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
+            "com.letv.android.letvsafe" to "com.letv.android.letvsafe.AutobootManageActivity",
+            "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+            "com.huawei.systemmanager" to "com.huawei.systemmanager.optimize.process.ProtectActivity",
+            "com.huawei.systemmanager" to "com.huawei.systemmanager.appcontrol.activity.StartupAppControlActivity",
+            "com.coloros.safecenter" to "com.coloros.safecenter.permission.startup.StartupAppListActivity",
+            "com.coloros.safecenter" to "com.coloros.safecenter.startupapp.StartupAppListActivity",
+            "com.oplus.safecenter" to "com.oplus.safecenter.permission.startup.StartupAppListActivity",
+            "com.oppo.safe" to "com.oppo.safe.permission.startup.StartupAppListActivity",
+            "com.iqoo.secure" to "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity",
+            "com.iqoo.secure" to "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager",
+            "com.vivo.permissionmanager" to "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
+            "com.asus.mobilemanager" to "com.asus.mobilemanager.entry.FunctionActivity",
+            "com.transsion.phonemaster" to "com.cyin.himgr.autostart.AutoStartActivity",
+            "com.samsung.android.lool" to "com.samsung.android.sm.ui.battery.BatteryActivity",
+            "com.oneplus.security" to "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity",
+        )
+        return components.map { (pkg, cls) -> Intent().setComponent(ComponentName(pkg, cls)) }
     }
 
     @ReactMethod
-    fun getAlarmLaunchData(promise: Promise) {
-        promise.resolve(MainActivity.alarmLaunchData)
+    fun openAutostartSettings(promise: Promise) {
+        promise.resolve(startFirst(*(autostartIntents() + appDetails()).toTypedArray()))
     }
 
+    // Kept so older JavaScript bundles that call these keep working.
     @ReactMethod
-    fun clearAlarmLaunchData(promise: Promise) {
-        MainActivity.alarmLaunchData = null
-        promise.resolve(true)
-    }
+    fun getAlarmLaunchData(promise: Promise) { promise.resolve(null) }
+
+    @ReactMethod
+    fun clearAlarmLaunchData(promise: Promise) { promise.resolve(true) }
 }

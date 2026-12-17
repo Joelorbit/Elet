@@ -1,7 +1,7 @@
 import { RollerTimePickerModal } from "@/src/shared/components/roller-time-picker";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 
 import {
@@ -25,6 +25,12 @@ import { ScriptureRefPicker } from "@/src/features/bible/components/scripture-re
 import { authenticateBiometrics } from "@/src/features/auth/hooks/use-app-lock";
 import { formatDateKey } from "@/src/features/streaks/utils/streaks";
 import type { ConfessionSession, ConfessionTick } from "@/src/types/app";
+
+/** parseInt that keeps 0 (12 AM, :00) instead of treating it as missing. */
+function intOr(value: string | number | undefined, fallback: number): number {
+  const n = typeof value === "number" ? value : parseInt(String(value ?? ""), 10);
+  return Number.isNaN(n) ? fallback : n;
+}
 
 export default function PracticeSectionScreen() {
   const { section } = useLocalSearchParams<{ section: string }>();
@@ -129,8 +135,8 @@ export default function PracticeSectionScreen() {
       titleAm: customPrayerTitleAm.trim() || customPrayerTitleEn.trim(),
       titleEn: customPrayerTitleEn.trim() || customPrayerTitleAm.trim(),
       timeLabel: customPrayerTimeLabel.trim() || "Daily",
-      hour: parseInt(customPrayerHour, 10) || 7,
-      minute: parseInt(customPrayerMinute, 10) || 0,
+      hour: intOr(customPrayerHour, 7),
+      minute: intOr(customPrayerMinute, 0),
       repeatDays: customPrayerRepeatDays,
       alarmMode: customPrayerAlarmMode,
     });
@@ -147,8 +153,8 @@ export default function PracticeSectionScreen() {
       themeAm: readingThemeAm.trim() || "የግል ንባብ",
       themeEn: readingThemeEn.trim() || "Custom Reading",
       reference: readingRef.trim() || "Holy Scripture",
-      hour: parseInt(readingHour, 10) || 8,
-      minute: parseInt(readingMinute, 10) || 0,
+      hour: intOr(readingHour, 8),
+      minute: intOr(readingMinute, 0),
       repeatDays: readingRepeatDays,
       alarmMode: readingAlarmMode,
     });
@@ -168,8 +174,8 @@ export default function PracticeSectionScreen() {
       startDateKey: formatDateKey(now),
       endDateKey: formatDateKey(endDate),
       targetDays,
-      breakFastHour: parseInt(fastHour, 10) || 15,
-      breakFastMinute: parseInt(fastMinute, 10) || 0,
+      breakFastHour: intOr(fastHour, 15),
+      breakFastMinute: intOr(fastMinute, 0),
       hasFastingTargetSet: true,
       alarmMode: fastAlarmMode,
       notes: fastNotes.trim() || undefined,
@@ -187,6 +193,7 @@ export default function PracticeSectionScreen() {
           : "Unlock Confession Preparation",
       fallbackLabel: language === "am" ? "ይለፍ ቃል ተጠቀም" : "Use Passcode",
       cancelLabel: language === "am" ? "ሰርዝ" : "Cancel",
+      language,
     });
     if (success) {
       setConfessionLocked(false);
@@ -330,8 +337,8 @@ export default function PracticeSectionScreen() {
 
             <RollerTimePickerModal
               visible={showPrayerTimePicker}
-              initialHour24={parseInt(customPrayerHour, 10) || 6}
-              initialMinute={parseInt(customPrayerMinute, 10) || 0}
+              initialHour24={intOr(customPrayerHour, 6)}
+              initialMinute={intOr(customPrayerMinute, 0)}
               initialMode={customPrayerAlarmMode}
               language={language}
               title={language === "am" ? "የጸሎት ሰዓት ማስተካከያ" : "Set Prayer Time"}
@@ -492,8 +499,8 @@ export default function PracticeSectionScreen() {
 
             <RollerTimePickerModal
               visible={showReadingTimePicker}
-              initialHour24={parseInt(readingHour, 10) || 8}
-              initialMinute={parseInt(readingMinute, 10) || 0}
+              initialHour24={intOr(readingHour, 8)}
+              initialMinute={intOr(readingMinute, 0)}
               initialMode={readingAlarmMode}
               language={language}
               title={language === "am" ? "የንባብ ሰዓት ማስተካከያ" : "Set Reading Reminder Time"}
@@ -638,8 +645,8 @@ export default function PracticeSectionScreen() {
 
             <RollerTimePickerModal
               visible={showFastTimePicker}
-              initialHour24={parseInt(fastHour, 10) || 15}
-              initialMinute={parseInt(fastMinute, 10) || 0}
+              initialHour24={intOr(fastHour, 15)}
+              initialMinute={intOr(fastMinute, 0)}
               initialMode={fastAlarmMode}
               language={language}
               title={language === "am" ? "የጾም መፍቻ ሰዓት ማስተካከያ" : "Set Fast Break Time"}
@@ -797,6 +804,11 @@ export default function PracticeSectionScreen() {
         </Card>
       </AppScreen>
     );
+  }
+
+  if (section !== "confession") {
+    // Unknown or legacy links (e.g. "prayers") must never land on the private confession page.
+    return <Redirect href={section === "prayers" ? "/practice/prayer" : "/practice"} />;
   }
 
   // Section 4: Confession Preparation & Spiritual Father with Biometric Lock Option

@@ -1,16 +1,25 @@
 import { Platform } from "react-native";
 import type * as NotificationsModule from "expo-notifications";
-import type { useAppStore } from "@/src/features/settings/store/app-store";
 import { getMonthlyCommemoration, getAnnualFeast } from "@/src/features/liturgy/utils/monthly-commemorations";
-import { gregorianToEthiopian } from "@/src/features/liturgy/utils/calendar";
+import { gregorianToEthiopian, isFastingDay } from "@/src/features/liturgy/utils/calendar";
 import { getDailyBibleReference } from "@/src/features/bible/utils/daily-bible";
+import { formatDateKey } from "@/src/features/streaks/utils/streaks";
+import type {
+  CustomReadingPlan,
+  FastingPreferences,
+  PrayerRoutine,
+  UserPreferences,
+} from "@/src/types/app";
 import {
-  scheduleNativeFullScreenAlarm,
+  isNativeAlarmAvailable,
+  setNativeAlarms,
   scheduleNativeFullScreenAlarmInSeconds,
-  cancelAllNativeAlarms,
   openFullScreenIntentSettings,
+  openExactAlarmSettings,
+  requestIgnoreBatteryOptimizations,
   hasFullScreenIntentPermission,
   hasExactAlarmPermission,
+  type NativeAlarmSpec,
 } from "@/src/shared/utils/native-alarm";
 
 export { openFullScreenIntentSettings, hasFullScreenIntentPermission, hasExactAlarmPermission };
@@ -22,14 +31,6 @@ async function getNotificationsApi() {
   if (!notificationsApi) {
     try {
       notificationsApi = await import("expo-notifications");
-      notificationsApi.setNotificationHandler({
-        handleNotification: async () => ({
-          shouldPlaySound: true,
-          shouldSetBadge: true,
-          shouldShowBanner: true,
-          shouldShowList: true,
-        }),
-      });
     } catch {
       return null;
     }
@@ -45,6 +46,16 @@ const FEAST_CHANNEL = "orthodox-feasts-v2";
 const FASTING_CHANNEL = "fasting-alerts-v2";
 const SCRIPTURE_CHANNEL = "daily-scripture-v2";
 
+// Native alarm id ranges (see EletAlarmScheduler.kt: snooze uses 800000+, tests 990001).
+const DEVOTION_ALARM_ID = 95001;
+const FASTING_ALARM_ID = 95002;
+const CUSTOM_FAST_ALARM_BASE = 96000;
+const TEST_ALARM_ID = 990001;
+
+/** Days ahead for date-specific content (saint of the day, verse of the day, fasting days). */
+const CONTENT_DAYS_AHEAD = Platform.OS === "ios" ? 7 : 14;
+const FASTING_DAYS_AHEAD = 60;
+
 export async function requestNotificationPermissions(): Promise<boolean> {
   const Notifications = await getNotificationsApi();
   if (!Notifications) return false;
@@ -52,8 +63,8 @@ export async function requestNotificationPermissions(): Promise<boolean> {
   try {
     const settings = await Notifications.getPermissionsAsync();
     let isGranted = settings.granted || settings.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
-    
-    if (!isGranted) {
+
+    if (!isGranted && settings.canAskAgain !== false) {
       const request = await Notifications.requestPermissionsAsync({
         ios: {
           allowAlert: true,
@@ -71,40 +82,25 @@ export async function requestNotificationPermissions(): Promise<boolean> {
 }
 
 export async function openBatterySettings() {
-  if (Platform.OS === "android") {
-    try {
-      const IntentLauncher = await import("expo-intent-launcher");
-      await IntentLauncher.startActivityAsync("android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS");
-    } catch {
-      try {
-        const IntentLauncher = await import("expo-intent-launcher");
-        await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.APPLICATION_DETAILS_SETTINGS, {
-          data: "package:me.eyuel.elet"
-        });
-      } catch {}
-    }
-  }
+  if (Platform.OS !== "android") return;
+  if (await requestIgnoreBatteryOptimizations()) return;
+  try {
+    const IntentLauncher = await import("expo-intent-launcher");
+    await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.APPLICATION_DETAILS_SETTINGS, {
+      data: "package:me.eyuel.elet",
+    });
+  } catch {}
 }
 
 export async function openAlarmSettings() {
-  if (Platform.OS === "android") {
+  if (Platform.OS !== "android") return;
+  if (await openExactAlarmSettings()) return;
+  try {
     const IntentLauncher = await import("expo-intent-launcher");
-    try {
-      await IntentLauncher.startActivityAsync("android.settings.REQUEST_SCHEDULE_EXACT_ALARM", {
-        data: "package:me.eyuel.elet",
-      });
-    } catch {
-      try {
-        await IntentLauncher.startActivityAsync("android.settings.REQUEST_SCHEDULE_EXACT_ALARM");
-      } catch {
-        try {
-          await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.APPLICATION_DETAILS_SETTINGS, {
-            data: "package:me.eyuel.elet",
-          });
-        } catch {}
-      }
-    }
-  }
+    await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.APPLICATION_DETAILS_SETTINGS, {
+      data: "package:me.eyuel.elet",
+    });
+  } catch {}
 }
 
 export async function setupNotificationChannels(): Promise<void> {
@@ -114,12 +110,11 @@ export async function setupNotificationChannels(): Promise<void> {
   try {
     await Notifications.setNotificationChannelAsync(DAILY_CHANNEL, {
       name: "Daily Practice & Reminders",
-      importance: Notifications.AndroidImportance.MAX,
+      importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: "#8E4424",
       enableVibrate: true,
       enableLights: true,
-      bypassDnd: true,
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
       showBadge: true,
     });
@@ -186,7 +181,7 @@ function buildTriggers(
   channelId: string,
   repeatDays?: number[]
 ): NotificationsModule.NotificationTriggerInput[] {
-  if (!repeatDays || repeatDays.length === 7) {
+  if (!repeatDays || repeatDays.length === 0 || repeatDays.length === 7) {
     if (Platform.OS === "android") {
       return [{
         type: Notifications.SchedulableTriggerInputTypes.DAILY,
@@ -203,7 +198,6 @@ function buildTriggers(
     }];
   }
 
-  // If specific days are selected, schedule for each day
   return repeatDays.map((day) => {
     if (Platform.OS === "android") {
       return {
@@ -224,281 +218,396 @@ function buildTriggers(
   });
 }
 
-export interface ReminderSyncPayload {
-  preferences: import("@/src/types/app").UserPreferences;
-  prayers: import("@/src/types/app").PrayerRoutine[];
-  readingPlans?: import("@/src/types/app").CustomReadingPlan[];
-  fastingPreferences?: import("@/src/types/app").FastingPreferences;
+function dateTrigger(
+  Notifications: typeof NotificationsModule,
+  date: Date,
+  channelId: string
+): NotificationsModule.NotificationTriggerInput {
+  return {
+    type: Notifications.SchedulableTriggerInputTypes.DATE,
+    date,
+    ...(Platform.OS === "android" ? { channelId } : {}),
+  };
 }
 
-async function scheduleNotificationMulti(Notifications: any, req: { content: any; triggers?: any[]; trigger?: any }) {
-  if (req.trigger !== undefined) {
-    const channelId = req.content.channelId || req.trigger?.channelId;
-    const content = {
-      ...req.content,
-      ...(channelId ? { channelId } : {}),
-      priority: Notifications.AndroidNotificationPriority?.MAX ?? "max",
-    };
-    await Notifications.scheduleNotificationAsync({ content, trigger: req.trigger });
-    return;
+/** The next [count] calendar days at hh:mm that are still in the future. */
+function upcomingDays(hour: number, minute: number, count: number, from = new Date()): Date[] {
+  const result: Date[] = [];
+  for (let offset = 0; result.length < count && offset < count + 1; offset++) {
+    const d = new Date(from);
+    d.setDate(d.getDate() + offset);
+    d.setHours(hour, minute, 0, 0);
+    if (d.getTime() > from.getTime()) result.push(d);
   }
-  if (req.triggers && req.triggers.length > 0) {
-    for (const t of req.triggers) {
-      const channelId = req.content.channelId || t?.channelId;
-      const content = {
-        ...req.content,
-        ...(channelId ? { channelId } : {}),
-        priority: Notifications.AndroidNotificationPriority?.MAX ?? "max",
-      };
-      await Notifications.scheduleNotificationAsync({ content, trigger: t });
+  return result;
+}
+
+function parseDateKey(key: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(key);
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+/** Stable positive id in 1000..90999 from a string, avoiding ids already used. */
+function stableAlarmId(key: string, used: Set<number>): number {
+  let hash = 0;
+  for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  let id = (Math.abs(hash) % 90000) + 1000;
+  while (used.has(id)) id = id >= 90999 ? 1000 : id + 1;
+  used.add(id);
+  return id;
+}
+
+export interface ReminderSyncPayload {
+  preferences: UserPreferences;
+  prayers: PrayerRoutine[];
+  readingPlans?: CustomReadingPlan[];
+  fastingPreferences?: FastingPreferences;
+}
+
+async function scheduleNotificationMulti(
+  Notifications: typeof NotificationsModule,
+  content: NotificationsModule.NotificationContentInput,
+  triggers: NotificationsModule.NotificationTriggerInput[]
+) {
+  for (const trigger of triggers) {
+    try {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          ...content,
+          priority: Notifications.AndroidNotificationPriority.MAX,
+        },
+        trigger,
+      });
+    } catch {
+      // One bad trigger (e.g. a date that just passed) must not abort the rest.
     }
   }
 }
 
-export async function syncAllAppReminders(store: ReminderSyncPayload): Promise<void> {
+interface AlarmText {
+  titleAm: string;
+  titleEn: string;
+  subtitleAm: string;
+  subtitleEn: string;
+}
+
+function localized(text: AlarmText, language: "am" | "en") {
+  return {
+    title: language === "am" ? text.titleAm : text.titleEn,
+    body: language === "am" ? text.subtitleAm : text.subtitleEn,
+  };
+}
+
+/** Fasting days in the coming window, from the Bahire Hasab calendar plus active personal fasts. */
+function upcomingFastingDates(hour: number, minute: number, from = new Date()): number[] {
+  return upcomingDays(hour, minute, FASTING_DAYS_AHEAD, from)
+    .filter((d) => isFastingDay(d).isFast)
+    .map((d) => d.getTime());
+}
+
+function customFastDates(
+  plan: FastingPreferences["customFastPlans"][number],
+  from = new Date()
+): number[] {
+  const start = parseDateKey(plan.startDateKey);
+  const end = parseDateKey(plan.endDateKey);
+  if (!start || !end) return [];
+  const result: number[] = [];
+  const cursor = new Date(Math.max(start.getTime(), new Date(from).setHours(0, 0, 0, 0)));
+  let guard = 0;
+  while (cursor.getTime() <= end.getTime() && guard++ < 400 && result.length < FASTING_DAYS_AHEAD) {
+    const at = new Date(cursor);
+    at.setHours(plan.breakFastHour ?? 15, plan.breakFastMinute ?? 0, 0, 0);
+    if (at.getTime() > from.getTime() && !plan.completedDates?.includes(formatDateKey(cursor))) {
+      result.push(at.getTime());
+    }
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return result;
+}
+
+// Syncs run on every settings change and every return to the foreground. Run them one
+// at a time and collapse bursts, so cancel-then-reschedule never interleaves.
+let syncRunning: Promise<void> | null = null;
+let pendingPayload: ReminderSyncPayload | null = null;
+
+export function syncAllAppReminders(store: ReminderSyncPayload): Promise<void> {
+  pendingPayload = store;
+  if (!syncRunning) {
+    syncRunning = (async () => {
+      try {
+        while (pendingPayload) {
+          const next = pendingPayload;
+          pendingPayload = null;
+          await runSync(next);
+        }
+      } finally {
+        syncRunning = null;
+      }
+    })();
+  }
+  return syncRunning;
+}
+
+async function runSync(store: ReminderSyncPayload): Promise<void> {
+  const { preferences, prayers, readingPlans, fastingPreferences } = store;
+  const language = preferences.language;
+  const useNative = Platform.OS === "android" && isNativeAlarmAvailable();
+  const nativeSpecs: NativeAlarmSpec[] = [];
+  const usedIds = new Set<number>();
+
   const Notifications = await getNotificationsApi();
-  if (!Notifications) return;
+  let notificationsReady = false;
+  if (Notifications) {
+    notificationsReady = await requestNotificationPermissions();
+    if (notificationsReady) {
+      await setupNotificationChannels();
+      try {
+        await Notifications.cancelAllScheduledNotificationsAsync();
+      } catch {}
+    }
+  }
+
+  /** Full alarms go to the native ringer on Android; everything else is a notification. */
+  const schedule = async (args: {
+    text: AlarmText;
+    alarmMode: "full_alarm" | "notification_only";
+    hour: number;
+    minute: number;
+    days?: number[];
+    dates?: number[];
+    channelId: string;
+    color: string;
+    nativeId: number;
+    kind: NativeAlarmSpec["kind"];
+  }) => {
+    if (useNative && args.alarmMode === "full_alarm") {
+      nativeSpecs.push({
+        id: args.nativeId,
+        hour: args.hour,
+        minute: args.minute,
+        days: args.days,
+        dates: args.dates,
+        kind: args.kind,
+        ...args.text,
+      });
+      return;
+    }
+    if (!Notifications || !notificationsReady) return;
+    const { title, body } = localized(args.text, language);
+    const triggers = args.dates
+      ? args.dates.map((t) => dateTrigger(Notifications, new Date(t), args.channelId))
+      : buildTriggers(Notifications, args.hour, args.minute, args.channelId, args.days);
+    await scheduleNotificationMulti(
+      Notifications,
+      {
+        title,
+        body,
+        sound: true,
+        color: args.color,
+        data: { alarmMode: args.alarmMode, ...args.text },
+      },
+      triggers
+    );
+  };
 
   try {
-    const granted = await requestNotificationPermissions();
-    if (!granted) return;
-
-    await setupNotificationChannels();
-    await Notifications.cancelAllScheduledNotificationsAsync();
-    await cancelAllNativeAlarms();
-
-    const { preferences, prayers, readingPlans, fastingPreferences } = store;
-    const language = preferences.language;
-    const now = new Date();
-    const ethDate = gregorianToEthiopian(now);
-    const commemoration = getMonthlyCommemoration(ethDate.day);
-    const annualFeast = getAnnualFeast(ethDate.month, ethDate.day);
-    const dailyBible = getDailyBibleReference(now, language);
-
-    // 1. Daily Morning Reminder
-    // 1. Daily Morning Reminder
+    // 1. Morning devotion
     if (preferences.dailyReminderEnabled) {
-      await scheduleNotificationMulti(Notifications, {
-        content: {
-          title: language === "am" ? "ዕለት • የጠዋት ጸሎትና ንባብ" : "Elet • Morning Devotion",
-          body:
-            language === "am"
-              ? "ቀንዎን በእግዚአብሔር ቃልና በጸሎት ይጀምሩ።"
-              : "Begin your day with prayer, holy scripture, and canonical reflection.",
-          sound: true,
-          color: "#8E4424",
-          data: {
-            alarmMode: preferences.reminderAlarmMode ?? "full_alarm",
-            titleAm: "ዕለት • የጠዋት ጸሎትና ንባብ",
-            titleEn: "Elet • Morning Devotion",
-            subtitleAm: "ቀንዎን በእግዚአብሔር ቃልና በጸሎት ይጀምሩ።",
-            subtitleEn: "Begin your day with prayer, holy scripture, and canonical reflection.",
-          },
+      await schedule({
+        text: {
+          titleAm: "ዕለት • የጠዋት ጸሎትና ንባብ",
+          titleEn: "Elet • Morning Devotion",
+          subtitleAm: "ቀንዎን በእግዚአብሔር ቃልና በጸሎት ይጀምሩ።",
+          subtitleEn: "Begin your day with prayer, holy scripture, and canonical reflection.",
         },
-        triggers: buildTriggers(
-          Notifications,
-          preferences.reminderHour ?? 7,
-          preferences.reminderMinute ?? 30,
-          DAILY_CHANNEL
-        ),
+        alarmMode: preferences.reminderAlarmMode ?? "full_alarm",
+        hour: preferences.reminderHour ?? 7,
+        minute: preferences.reminderMinute ?? 30,
+        days: preferences.reminderRepeatDays,
+        channelId: DAILY_CHANNEL,
+        color: "#8E4424",
+        nativeId: DEVOTION_ALARM_ID,
+        kind: "devotion",
       });
     }
 
-    // 2. Daily Saint, Tabot & Bale Wold Commemoration (7:30 AM)
-    if (preferences.feastReminderEnabled !== false) {
-      const feastTitle = annualFeast
-        ? annualFeast.title[language] || annualFeast.title.en
-        : commemoration
-        ? commemoration.title[language] || commemoration.title.en
-        : language === "am"
-        ? "የዕለቱ ቅዱስ መታሰቢያ"
-        : "Daily Saint Commemoration";
+    // 2–3. Saint of the day and verse of the day: content differs every day, so each
+    // day is scheduled individually instead of repeating today's text forever.
+    if (Notifications && notificationsReady) {
+      if (preferences.feastReminderEnabled !== false) {
+        for (const at of upcomingDays(preferences.feastReminderHour ?? 7, 30, CONTENT_DAYS_AHEAD)) {
+          const eth = gregorianToEthiopian(at);
+          const annualFeast = getAnnualFeast(eth.month, eth.day, eth.year);
+          const commemoration = getMonthlyCommemoration(eth.day);
+          const feastTitle = annualFeast
+            ? annualFeast.title[language] || annualFeast.title.en
+            : commemoration
+            ? commemoration.title[language] || commemoration.title.en
+            : language === "am"
+            ? "የዕለቱ ቅዱስ መታሰቢያ"
+            : "Daily Saint Commemoration";
 
-      await scheduleNotificationMulti(Notifications, {
-        content: {
-          title: language === "am" ? `የዕለቱ ቅዱስ ታቦት • ${feastTitle}` : `Daily Commemoration • ${feastTitle}`,
-          body:
-            language === "am"
-              ? `${ethDate.day} ቀን — ${commemoration?.description?.[language] || "የቅዱሳን በረከት ይደርብን።"}`
-              : `Blessed commemoration of ${feastTitle}.`,
-          sound: true,
-          color: "#2D6A4F",
-          data: {
-            alarmMode: "notification_only",
-          },
-        },
-        triggers: buildTriggers(Notifications, preferences.feastReminderHour ?? 7, 30, FEAST_CHANNEL),
-      });
-    }
-
-    // 3. Daily Scripture Verse Alert (12:00 PM Noon)
-    if (preferences.dailyVerseReminderEnabled !== false) {
-      await scheduleNotificationMulti(Notifications, {
-        content: {
-          title: language === "am" ? `የዕለቱ ቅዱስ ቃል • ${dailyBible.reference[language]}` : `Daily Holy Scripture • ${dailyBible.reference.en}`,
-          body: `«${dailyBible.verseText}»`,
-          sound: true,
-          color: "#8E4424",
-          data: {
-            alarmMode: "notification_only",
-          },
-        },
-        triggers: buildTriggers(Notifications, 12, 0, SCRIPTURE_CHANNEL),
-      });
-    }
-
-    // 4. Streak Protection Reminder (8:30 PM)
-    if (preferences.streakProtectionReminderEnabled !== false) {
-      await scheduleNotificationMulti(Notifications, {
-        content: {
-          title: language === "am" ? "ዕለት • የጸሎት ጽናት ማሳሰቢያ" : "Elet • Daily Devotion Reminder",
-          body:
-            language === "am"
-              ? "የዛሬውን የሠርክ ወይም የንዋም ጸሎት ለመፈጸም ጥቂት ደቂቃዎችን ይውሰዱ።"
-              : "Take a few moments for your evening or compline prayer before the day concludes.",
-          sound: true,
-          color: "#C89D42",
-          data: {
-            alarmMode: "notification_only",
-          },
-        },
-        triggers: buildTriggers(Notifications, 20, 30, DAILY_CHANNEL),
-      });
-    }
-
-    // 5. Canonical & Custom Prayer Routine Bells (ሰዓታት)
-    if (preferences.prayerRemindersEnabled !== false) {
-      for (const prayer of prayers) {
-        if (prayer.reminderEnabled !== false && prayer.reminderHour !== undefined) {
-          const pTitleAm = `የሰዓታት ጸሎት • ${prayer.title.am}`;
-          const pTitleEn = `Canonical Prayer • ${prayer.title.en}`;
-          const pBodyAm = `የ${prayer.timeLabel.am} የጸሎት ሰዓት ደርሷል — በጸሎትና በምስጋና ወደ ፈጣሪዎ ይቅረቡ።`;
-          const pBodyEn = `Canonical prayer hour: ${prayer.title.en}. Lift your heart in prayer.`;
-
-          await scheduleNotificationMulti(Notifications, {
-            content: {
-              title: language === "am" ? pTitleAm : pTitleEn,
-              body: language === "am" ? pBodyAm : pBodyEn,
+          await scheduleNotificationMulti(
+            Notifications,
+            {
+              title: language === "am" ? `የዕለቱ ቅዱስ ታቦት • ${feastTitle}` : `Daily Commemoration • ${feastTitle}`,
+              body:
+                language === "am"
+                  ? `${eth.day} ቀን — ${commemoration?.description?.am || "የቅዱሳን በረከት ይደርብን።"}`
+                  : commemoration?.description?.en || `Blessed commemoration of ${feastTitle}.`,
               sound: true,
-              color: "#C89D42",
-              data: {
-                alarmMode: prayer.alarmMode ?? "full_alarm",
-                titleAm: pTitleAm,
-                titleEn: pTitleEn,
-                subtitleAm: pBodyAm,
-                subtitleEn: pBodyEn,
-              },
+              color: "#2D6A4F",
+              data: { alarmMode: "notification_only", route: "/calendar" },
             },
-            triggers: buildTriggers(
-              Notifications,
-              prayer.reminderHour,
-              prayer.reminderMinute ?? 0,
-              PRAYER_CHANNEL
-            ),
-          });
-
-          if (Platform.OS === "android" && (prayer.alarmMode ?? "full_alarm") === "full_alarm") {
-            const numericId = Math.abs(prayer.id.split("").reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) | 0, 0)) % 90000 + 1000;
-            await scheduleNativeFullScreenAlarm({
-              alarmId: numericId,
-              hour: prayer.reminderHour,
-              minute: prayer.reminderMinute ?? 0,
-              title: language === "am" ? pTitleAm : pTitleEn,
-              body: language === "am" ? pBodyAm : pBodyEn,
-              channelId: PRAYER_CHANNEL,
-              data: {
-                titleAm: pTitleAm,
-                titleEn: pTitleEn,
-                subtitleAm: pBodyAm,
-                subtitleEn: pBodyEn,
-                alarmMode: "full_alarm",
-              },
-            });
-          }
+            [dateTrigger(Notifications, at, FEAST_CHANNEL)]
+          );
         }
       }
-    }
 
-    // 6. Custom Reading Plan Alarms
-    if (preferences.readingRemindersEnabled !== false && readingPlans) {
-      for (const reading of readingPlans) {
-        if (reading.reminderEnabled !== false && reading.reminderHour !== undefined) {
-          const rTitleAm = `የመጽሐፍ ቅዱስ ንባብ • ${reading.title.am}`;
-          const rTitleEn = `Scripture Reading • ${reading.title.en}`;
-          const rBodyAm = `የዕለቱ የመጽሐፍ ቅዱስ ንባብ ሰዓት ደርሷል (${reading.reference})።`;
-          const rBodyEn = `Scripture reading reminder: ${reading.reference}.`;
-
-          await scheduleNotificationMulti(Notifications, {
-            content: {
-              title: language === "am" ? rTitleAm : rTitleEn,
-              body: language === "am" ? rBodyAm : rBodyEn,
+      if (preferences.dailyVerseReminderEnabled !== false) {
+        for (const at of upcomingDays(12, 0, CONTENT_DAYS_AHEAD)) {
+          const verse = getDailyBibleReference(at, language);
+          await scheduleNotificationMulti(
+            Notifications,
+            {
+              title:
+                language === "am"
+                  ? `የዕለቱ ቅዱስ ቃል • ${verse.reference.am}`
+                  : `Daily Holy Scripture • ${verse.reference.en}`,
+              body: `«${verse.verseText}»`,
               sound: true,
               color: "#8E4424",
-              data: {
-                alarmMode: reading.alarmMode ?? "notification_only",
-                titleAm: rTitleAm,
-                titleEn: rTitleEn,
-                subtitleAm: rBodyAm,
-                subtitleEn: rBodyEn,
-              },
+              data: { alarmMode: "notification_only", route: "/daily-scripture" },
             },
-            triggers: buildTriggers(
-              Notifications,
-              reading.reminderHour,
-              reading.reminderMinute ?? 0,
-              SCRIPTURE_CHANNEL
-            ),
-          });
+            [dateTrigger(Notifications, at, SCRIPTURE_CHANNEL)]
+          );
         }
+      }
+
+      // 4. Evening streak protection (8:30 PM)
+      if (preferences.streakProtectionReminderEnabled !== false) {
+        await scheduleNotificationMulti(
+          Notifications,
+          {
+            title: language === "am" ? "ዕለት • የጸሎት ጽናት ማሳሰቢያ" : "Elet • Daily Devotion Reminder",
+            body:
+              language === "am"
+                ? "የዛሬውን የሠርክ ወይም የንዋም ጸሎት ለመፈጸም ጥቂት ደቂቃዎችን ይውሰዱ።"
+                : "Take a few moments for your evening or compline prayer before the day concludes.",
+            sound: true,
+            color: "#C89D42",
+            data: { alarmMode: "notification_only", route: "/practice" },
+          },
+          buildTriggers(Notifications, 20, 30, DAILY_CHANNEL)
+        );
       }
     }
 
-    // 7. Fasting Break Alarm (3:00 PM / Target Hour)
-    if (preferences.fastingRemindersEnabled !== false && fastingPreferences) {
-      const bHour = fastingPreferences.breakFastHour ?? 15;
-      const bMinute = fastingPreferences.breakFastMinute ?? 0;
-      const fTitleAm = "የጾም ፍጻሜ • መፍቻ ሰዓት ደርሷል";
-      const fTitleEn = "Fasting Completed • Break Fast Hour";
-      const fBodyAm = "የዛሬው የጾም ሰዓት ተፈጽሟል፤ በጸሎትና በምስጋና ይፍቱ። በረከቱ ይደርብን።";
-      const fBodyEn = "Today's canonical fasting hours are completed. Break fast with thanksgiving and prayer.";
-
-      await scheduleNotificationMulti(Notifications, {
-        content: {
-          title: language === "am" ? fTitleAm : fTitleEn,
-          body: language === "am" ? fBodyAm : fBodyEn,
-          sound: true,
+    // 5. Canonical and custom prayer hours (ሰዓታት)
+    if (preferences.prayerRemindersEnabled !== false) {
+      for (const prayer of prayers) {
+        if (prayer.reminderEnabled === false || prayer.reminderHour === undefined) continue;
+        await schedule({
+          text: {
+            titleAm: `የሰዓታት ጸሎት • ${prayer.title.am}`,
+            titleEn: `Canonical Prayer • ${prayer.title.en}`,
+            subtitleAm: `የ${prayer.timeLabel.am} የጸሎት ሰዓት ደርሷል — በጸሎትና በምስጋና ወደ ፈጣሪዎ ይቅረቡ።`,
+            subtitleEn: `Canonical prayer hour: ${prayer.title.en}. Lift your heart in prayer.`,
+          },
+          alarmMode: prayer.alarmMode ?? "full_alarm",
+          hour: prayer.reminderHour,
+          minute: prayer.reminderMinute ?? 0,
+          days: prayer.repeatDays,
+          channelId: PRAYER_CHANNEL,
           color: "#C89D42",
-          data: {
-            alarmMode: fastingPreferences.alarmMode ?? "full_alarm",
-            titleAm: fTitleAm,
-            titleEn: fTitleEn,
-            subtitleAm: fBodyAm,
-            subtitleEn: fBodyEn,
-          },
-        },
-        triggers: buildTriggers(Notifications, bHour, bMinute, FASTING_CHANNEL),
-      });
+          nativeId: stableAlarmId(`prayer:${prayer.id}`, usedIds),
+          kind: "prayer",
+        });
+      }
+    }
 
-      if (Platform.OS === "android" && (fastingPreferences.alarmMode ?? "full_alarm") === "full_alarm") {
-        await scheduleNativeFullScreenAlarm({
-          alarmId: 9999,
-          hour: bHour,
-          minute: bMinute,
-          title: language === "am" ? fTitleAm : fTitleEn,
-          body: language === "am" ? fBodyAm : fBodyEn,
-          channelId: FASTING_CHANNEL,
-          data: {
-            titleAm: fTitleAm,
-            titleEn: fTitleEn,
-            subtitleAm: fBodyAm,
-            subtitleEn: fBodyEn,
-            alarmMode: "full_alarm",
+    // 6. Scripture reading plans
+    if (preferences.readingRemindersEnabled !== false && readingPlans) {
+      for (const reading of readingPlans) {
+        if (reading.reminderEnabled === false || reading.reminderHour === undefined) continue;
+        await schedule({
+          text: {
+            titleAm: `የመጽሐፍ ቅዱስ ንባብ • ${reading.title.am}`,
+            titleEn: `Scripture Reading • ${reading.title.en}`,
+            subtitleAm: `የዕለቱ የመጽሐፍ ቅዱስ ንባብ ሰዓት ደርሷል (${reading.reference})።`,
+            subtitleEn: `Scripture reading reminder: ${reading.reference}.`,
           },
+          alarmMode: reading.alarmMode ?? "notification_only",
+          hour: reading.reminderHour,
+          minute: reading.reminderMinute ?? 0,
+          days: reading.repeatDays,
+          channelId: SCRIPTURE_CHANNEL,
+          color: "#8E4424",
+          nativeId: stableAlarmId(`reading:${reading.id}`, usedIds),
+          kind: "reading",
+        });
+      }
+    }
+
+    // 7. Break-fast hour, only on actual fasting days of the Church calendar.
+    const fastingEnabled =
+      preferences.fastingRemindersEnabled !== false && fastingPreferences?.fastingReminderEnabled !== false;
+    if (fastingEnabled && fastingPreferences) {
+      const hour = fastingPreferences.breakFastHour ?? 15;
+      const minute = fastingPreferences.breakFastMinute ?? 0;
+      const fastingText: AlarmText = {
+        titleAm: "የጾም ፍጻሜ • መፍቻ ሰዓት ደርሷል",
+        titleEn: "Fasting Completed • Break Fast Hour",
+        subtitleAm: "የዛሬው የጾም ሰዓት ተፈጽሟል፤ በጸሎትና በምስጋና ይፍቱ። በረከቱ ይደርብን።",
+        subtitleEn: "Today's canonical fasting hours are completed. Break fast with thanksgiving and prayer.",
+      };
+      const dates = upcomingFastingDates(hour, minute);
+      if (dates.length > 0) {
+        await schedule({
+          text: fastingText,
+          alarmMode: fastingPreferences.alarmMode ?? "full_alarm",
+          hour,
+          minute,
+          dates: Platform.OS === "ios" ? dates.slice(0, 10) : dates,
+          channelId: FASTING_CHANNEL,
+          color: "#C89D42",
+          nativeId: FASTING_ALARM_ID,
+          kind: "fasting",
+        });
+      }
+
+      // Personal fasting vows
+      const plans = (fastingPreferences.customFastPlans ?? []).filter((p) => p.isActive);
+      for (const [index, plan] of plans.entries()) {
+        const planDates = customFastDates(plan);
+        if (planDates.length === 0) continue;
+        await schedule({
+          text: {
+            titleAm: `የግል ጾም • ${plan.title}`,
+            titleEn: `Personal Fast • ${plan.title}`,
+            subtitleAm: fastingText.subtitleAm,
+            subtitleEn: fastingText.subtitleEn,
+          },
+          alarmMode: plan.alarmMode ?? "notification_only",
+          hour: plan.breakFastHour ?? 15,
+          minute: plan.breakFastMinute ?? 0,
+          dates: Platform.OS === "ios" ? planDates.slice(0, 7) : planDates,
+          channelId: FASTING_CHANNEL,
+          color: "#C89D42",
+          nativeId: CUSTOM_FAST_ALARM_BASE + index,
+          kind: "fasting",
         });
       }
     }
   } catch {
-    // Gracefully handle background schedule failure
+    // Keep going: the native alarms below must still be saved.
+  }
+
+  // Native alarms do not need notification permission to ring, so always sync them.
+  if (useNative) {
+    await setNativeAlarms(nativeSpecs, language);
   }
 }
 
@@ -518,12 +627,12 @@ export async function sendTestNotificationNow(language: "am" | "en" = "am"): Pro
         body:
           language === "am"
             ? "የሰዓታት ጸሎት፣ የአጽዋማትና የበዓላት ማሳወቂያ ሥርዓት በተሟላ ሁኔታ እየሠራ ነው።"
-            : "Canonical prayer bells, fasting alerts, and liturgical notifications are active and working flawlessly.",
+            : "Prayer bells, fasting alerts, and liturgical notifications are active.",
         sound: true,
         color: "#8E4424",
-        priority: "max",
+        priority: Notifications.AndroidNotificationPriority.MAX,
       },
-      trigger: { channelId: DAILY_CHANNEL },
+      trigger: Platform.OS === "android" ? { channelId: DAILY_CHANNEL } : null,
     });
     return true;
   } catch {
@@ -531,65 +640,59 @@ export async function sendTestNotificationNow(language: "am" | "en" = "am"): Pro
   }
 }
 
-export async function scheduleTestAlarmInSeconds(seconds: number = 5, language: "am" | "en" = "am"): Promise<boolean> {
-  const pTitleAm = "የሰዓታት ጸሎት • የሠርክ ጸሎት";
-  const pTitleEn = "Canonical Prayer • Evening Prayer";
-  const pBodyAm = "የሠርክ የጸሎት ሰዓት ደርሷል — በጸሎትና በምስጋና ወደ ፈጣሪዎ ይቅረቡ።";
-  const pBodyEn = "Canonical prayer hour: Evening Prayer. Lift your heart in prayer.";
+/**
+ * Test alarm. On Android this uses the same native path as real alarms, so it rings
+ * with the app swiped away and the screen locked.
+ */
+export async function scheduleTestAlarmInSeconds(
+  seconds: number = 10,
+  language: "am" | "en" = "am",
+  customText?: Partial<AlarmText>
+): Promise<boolean> {
+  const text: AlarmText = {
+    titleAm: customText?.titleAm || "የሰዓታት ጸሎት • የሙከራ ደወል",
+    titleEn: customText?.titleEn || "Canonical Prayer • Test Alarm",
+    subtitleAm: customText?.subtitleAm || "የጸሎት ደወሉ በትክክል እየሠራ ነው።",
+    subtitleEn: customText?.subtitleEn || "Your prayer alarm is working.",
+  };
 
-  // 1. Android Native Exact Alarm with FullScreenIntent
-  let nativeScheduled = false;
-  if (Platform.OS === "android") {
-    nativeScheduled = await scheduleNativeFullScreenAlarmInSeconds({
+  if (Platform.OS === "android" && isNativeAlarmAvailable()) {
+    const { title, body } = localized(text, language);
+    return scheduleNativeFullScreenAlarmInSeconds({
+      alarmId: TEST_ALARM_ID,
       seconds,
-      title: language === "am" ? pTitleAm : pTitleEn,
-      body: language === "am" ? pBodyAm : pBodyEn,
-      channelId: PRAYER_CHANNEL,
-      data: {
-        alarmMode: "full_alarm",
-        titleAm: pTitleAm,
-        titleEn: pTitleEn,
-        subtitleAm: pBodyAm,
-        subtitleEn: pBodyEn,
-      },
+      title,
+      body,
+      data: { ...text, kind: "test" },
     });
   }
 
-  // 2. Schedule via Expo Notifications as companion
   const Notifications = await getNotificationsApi();
-  if (!Notifications) return nativeScheduled;
+  if (!Notifications) return false;
 
   try {
     const granted = await requestNotificationPermissions();
-    if (!granted) return nativeScheduled;
-
+    if (!granted) return false;
     await setupNotificationChannels();
-
+    const { title, body } = localized(text, language);
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: language === "am" ? pTitleAm : pTitleEn,
-        body: language === "am" ? pBodyAm : pBodyEn,
+        title,
+        body,
         sound: true,
         color: "#C89D42",
-        priority: "max",
-        categoryIdentifier: "alarm",
-        data: {
-          alarmMode: "full_alarm",
-          titleAm: pTitleAm,
-          titleEn: pTitleEn,
-          subtitleAm: pBodyAm,
-          subtitleEn: pBodyEn,
-        },
+        priority: Notifications.AndroidNotificationPriority.MAX,
+        data: { alarmMode: "full_alarm", ...text },
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
         seconds,
         repeats: false,
-        channelId: PRAYER_CHANNEL,
+        ...(Platform.OS === "android" ? { channelId: PRAYER_CHANNEL } : {}),
       },
     });
     return true;
   } catch {
-    return nativeScheduled;
+    return false;
   }
 }

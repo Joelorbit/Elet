@@ -1,43 +1,55 @@
 import { NativeModules, Platform } from 'react-native';
-import { NativeModulesProxy } from 'expo-modules-core';
 
-// In bare/prebuild React Native, custom packages are in NativeModules.
-// If loaded via Expo autolinking proxy, it's in NativeModulesProxy.
-const EletAlarmModule =
-  NativeModules.EletAlarmModule ||
-  NativeModulesProxy?.EletAlarmModule;
+// Registered by EletAlarmPackage in MainApplication (see plugins/withAndroidAlarmOverlay.js).
+const EletAlarmModule = Platform.OS === 'android' ? NativeModules.EletAlarmModule : undefined;
 
-export async function scheduleNativeFullScreenAlarm(params: {
-  alarmId: number;
+export function isNativeAlarmAvailable(): boolean {
+  return !!EletAlarmModule;
+}
+
+export interface NativeAlarmSpec {
+  /** Stable positive integer, unique per alarm. */
+  id: number;
   hour: number;
   minute: number;
-  title: string;
-  body: string;
-  channelId: string;
-  data: Record<string, string>;
-}): Promise<boolean> {
-  if (Platform.OS !== 'android' || !EletAlarmModule) return false;
+  /** 0 = Sunday … 6 = Saturday. Omit or pass all seven for every day. */
+  days?: number[];
+  /** Explicit one-off trigger times (epoch ms). When present, hour/minute/days are ignored. */
+  dates?: number[];
+  titleAm: string;
+  titleEn: string;
+  subtitleAm: string;
+  subtitleEn: string;
+  kind: 'prayer' | 'fasting' | 'reading' | 'devotion' | 'test';
+}
 
+export interface AlarmReadiness {
+  exactAlarm: boolean;
+  fullScreenIntent: boolean;
+  overlay: boolean;
+  batteryUnrestricted: boolean;
+  notificationsEnabled: boolean;
+  hasAutostartScreen: boolean;
+  manufacturer: string;
+  sdk: number;
+}
+
+/**
+ * Replaces every native alarm. The native side stores them and re-arms each one after it
+ * rings, after reboot and after clock changes, so they keep ringing with the app closed.
+ */
+export async function setNativeAlarms(
+  specs: NativeAlarmSpec[],
+  language: 'am' | 'en',
+  snoozeMinutes = 10
+): Promise<boolean> {
+  if (!EletAlarmModule) return false;
   try {
-    const now = new Date();
-    const triggerTime = new Date();
-    triggerTime.setHours(params.hour, params.minute, 0, 0);
-
-    if (triggerTime.getTime() <= now.getTime()) {
-      triggerTime.setDate(triggerTime.getDate() + 1);
-    }
-
-    const triggerAtMillis = triggerTime.getTime();
-    const dataJson = JSON.stringify(params.data);
-
-    await EletAlarmModule.scheduleFullScreenAlarm(
-      params.alarmId,
-      triggerAtMillis,
-      params.title,
-      params.body,
-      params.channelId,
-      dataJson
-    );
+    const normalized = specs.map((s) => ({
+      ...s,
+      days: s.days && s.days.length > 0 && s.days.length < 7 ? s.days : [],
+    }));
+    await EletAlarmModule.setAlarms(JSON.stringify(normalized), language, snoozeMinutes);
     return true;
   } catch {
     return false;
@@ -52,21 +64,15 @@ export async function scheduleNativeFullScreenAlarmInSeconds(params: {
   channelId?: string;
   data: Record<string, string>;
 }): Promise<boolean> {
-  if (Platform.OS !== 'android' || !EletAlarmModule) return false;
-
+  if (!EletAlarmModule) return false;
   try {
-    const triggerAtMillis = Date.now() + params.seconds * 1000;
-    const alarmId = params.alarmId ?? (Math.floor(Date.now() % 80000) + 10000);
-    const channelId = params.channelId ?? 'prayer-routine';
-    const dataJson = JSON.stringify(params.data);
-
     await EletAlarmModule.scheduleFullScreenAlarm(
-      alarmId,
-      triggerAtMillis,
+      params.alarmId ?? 990001,
+      Date.now() + params.seconds * 1000,
       params.title,
       params.body,
-      channelId,
-      dataJson
+      params.channelId ?? '',
+      JSON.stringify(params.data)
     );
     return true;
   } catch {
@@ -75,21 +81,40 @@ export async function scheduleNativeFullScreenAlarmInSeconds(params: {
 }
 
 export async function cancelNativeAlarm(alarmId: number): Promise<void> {
-  if (Platform.OS !== 'android' || !EletAlarmModule) return;
+  if (!EletAlarmModule) return;
   try {
     await EletAlarmModule.cancelFullScreenAlarm(alarmId);
   } catch {}
 }
 
 export async function cancelAllNativeAlarms(): Promise<void> {
-  if (Platform.OS !== 'android' || !EletAlarmModule) return;
+  if (!EletAlarmModule) return;
   try {
     await EletAlarmModule.cancelAllFullScreenAlarms();
   } catch {}
 }
 
+export async function getNextNativeAlarmTime(): Promise<Date | null> {
+  if (!EletAlarmModule) return null;
+  try {
+    const ms = await EletAlarmModule.getNextAlarmTime();
+    return typeof ms === 'number' && ms > 0 ? new Date(ms) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getAlarmReadiness(): Promise<AlarmReadiness | null> {
+  if (!EletAlarmModule) return null;
+  try {
+    return (await EletAlarmModule.getAlarmReadiness()) as AlarmReadiness;
+  } catch {
+    return null;
+  }
+}
+
 export async function hasFullScreenIntentPermission(): Promise<boolean> {
-  if (Platform.OS !== 'android' || !EletAlarmModule) return true;
+  if (!EletAlarmModule) return true;
   try {
     return await EletAlarmModule.hasFullScreenIntentPermission();
   } catch {
@@ -98,7 +123,7 @@ export async function hasFullScreenIntentPermission(): Promise<boolean> {
 }
 
 export async function hasExactAlarmPermission(): Promise<boolean> {
-  if (Platform.OS !== 'android' || !EletAlarmModule) return false;
+  if (!EletAlarmModule) return Platform.OS !== 'android';
   try {
     return await EletAlarmModule.hasExactAlarmPermission();
   } catch {
@@ -106,29 +131,18 @@ export async function hasExactAlarmPermission(): Promise<boolean> {
   }
 }
 
-export async function openFullScreenIntentSettings(): Promise<boolean> {
-  if (Platform.OS !== 'android' || !EletAlarmModule) return false;
+async function callOpener(method: string): Promise<boolean> {
+  if (!EletAlarmModule?.[method]) return false;
   try {
-    return await EletAlarmModule.openFullScreenIntentSettings();
+    return !!(await EletAlarmModule[method]());
   } catch {
     return false;
   }
 }
 
-export async function getAlarmLaunchData(): Promise<Record<string, any> | null> {
-  if (Platform.OS !== 'android' || !EletAlarmModule) return null;
-  try {
-    const data = await EletAlarmModule.getAlarmLaunchData();
-    if (!data) return null;
-    return typeof data === 'string' ? JSON.parse(data) : data;
-  } catch {
-    return null;
-  }
-}
-
-export async function clearAlarmLaunchData(): Promise<void> {
-  if (Platform.OS !== 'android' || !EletAlarmModule) return;
-  try {
-    await EletAlarmModule.clearAlarmLaunchData();
-  } catch {}
-}
+export const openFullScreenIntentSettings = () => callOpener('openFullScreenIntentSettings');
+export const openExactAlarmSettings = () => callOpener('openExactAlarmSettings');
+export const openOverlaySettings = () => callOpener('openOverlaySettings');
+export const requestIgnoreBatteryOptimizations = () => callOpener('requestIgnoreBatteryOptimizations');
+export const openAutostartSettings = () => callOpener('openAutostartSettings');
+export const openAppNotificationSettings = () => callOpener('openNotificationSettings');

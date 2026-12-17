@@ -1,9 +1,9 @@
 import { useEffect, useState, useCallback, useRef } from "react";
-import { AppState, type AppStateStatus, Platform } from "react-native";
+import { Alert, AppState, type AppStateStatus, Platform } from "react-native";
 import * as LocalAuthentication from "expo-local-authentication";
 
 import { useAppStore } from "@/src/features/settings/store/app-store";
-import type { AutoLockTimeout } from "@/src/types/app";
+import type { AppLanguage, AutoLockTimeout } from "@/src/types/app";
 
 // Global mutex to prevent lock from triggering during native dialogs (Share, picker, biometrics)
 let globalLockPauseUntil = 0;
@@ -29,99 +29,167 @@ function getTimeoutMilliseconds(timeout?: AutoLockTimeout): number {
   }
 }
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** BiometricPrompt fails if shown before the activity is resumed (e.g. right at launch). */
+async function waitUntilActive(timeoutMs = 3000) {
+  const start = Date.now();
+  while (AppState.currentState !== "active" && Date.now() - start < timeoutMs) {
+    await sleep(100);
+  }
+  // Give the activity a moment to finish resuming and attaching fragments.
+  await sleep(Platform.OS === "android" ? 250 : 50);
+}
+
+export type DeviceAuthResult =
+  | { success: true }
+  | { success: false; reason: "no_device_security" | "cancelled" | "failed"; error?: string };
+
+/** Whether the phone has any screen lock (PIN, pattern, password, fingerprint or face). */
+export async function hasDeviceSecurity(): Promise<boolean> {
+  if (Platform.OS === "web") return true;
+  try {
+    const level = await LocalAuthentication.getEnrolledLevelAsync();
+    return level !== LocalAuthentication.SecurityLevel.NONE;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Prompts for fingerprint, face or the phone's PIN/pattern/password. Works on phones with
+ * only a PIN, with weak (camera) face unlock, and on Android 8–10 credential screens.
+ */
+export async function authenticateDevice(language: AppLanguage, promptMessage?: string): Promise<DeviceAuthResult> {
+  if (Platform.OS === "web") return { success: true };
+
+  if (!(await hasDeviceSecurity())) {
+    return { success: false, reason: "no_device_security" };
+  }
+
+  const options: LocalAuthentication.LocalAuthenticationOptions = {
+    promptMessage:
+      promptMessage ??
+      (language === "am" ? "ዕለትን ለመክፈት ማንነትዎን ያረጋግጡ" : "Unlock Elet"),
+    promptSubtitle: language === "am" ? "የጣት አሻራ፣ ፊት ወይም የስልክ መክፈቻ" : "Fingerprint, face or phone PIN",
+    fallbackLabel: language === "am" ? "የስልክ መክፈቻ ተጠቀም" : "Use phone PIN",
+    cancelLabel: language === "am" ? "ሰርዝ" : "Cancel",
+    disableDeviceFallback: false,
+    requireConfirmation: false,
+    biometricsSecurityLevel: "weak",
+  };
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await waitUntilActive();
+    pauseAppLock(60_000);
+    try {
+      const result = await LocalAuthentication.authenticateAsync(options);
+      pauseAppLock(2000);
+      if (result.success) return { success: true };
+
+      // Transient: the prompt was torn down by the system or a previous prompt was still
+      // closing. Retry rather than leaving the user on the lock screen.
+      if (result.error === "app_cancel" || result.error === "system_cancel") {
+        await sleep(600);
+        continue;
+      }
+      if (result.error === "not_enrolled") {
+        return { success: false, reason: "no_device_security" };
+      }
+      if (result.error === "user_cancel") {
+        return { success: false, reason: "cancelled", error: result.error };
+      }
+      return { success: false, reason: "failed", error: result.error };
+    } catch (error) {
+      // MissingActivity during a cold start: wait and retry.
+      pauseAppLock(2000);
+      await sleep(600);
+      if (attempt === 2) return { success: false, reason: "failed", error: String(error) };
+    }
+  }
+  return { success: false, reason: "failed" };
+}
+
+function warnNoDeviceSecurity(language: AppLanguage) {
+  Alert.alert(
+    language === "am" ? "የስልክ መቆለፊያ የለም" : "No screen lock on this phone",
+    language === "am"
+      ? "ዕለትን ለመቆለፍ መጀመሪያ በስልክዎ ቅንብሮች ውስጥ ፒን፣ ፓተርን፣ የጣት አሻራ ወይም የፊት መክፈቻ ያዘጋጁ።"
+      : "To lock Elet, first set a PIN, pattern, fingerprint or face unlock in your phone's settings."
+  );
+}
+
+/** Used by screens that protect a single section (e.g. confession notes). */
 export async function authenticateBiometrics({
   promptMessage,
-  fallbackLabel,
-  cancelLabel,
+  language = "am",
 }: {
   promptMessage: string;
   fallbackLabel?: string;
   cancelLabel?: string;
+  language?: AppLanguage;
 }): Promise<boolean> {
-  if (Platform.OS === "web") return true;
-
-  try {
-    pauseAppLock(4000);
-    const result = await LocalAuthentication.authenticateAsync({
-      promptMessage,
-      fallbackLabel: fallbackLabel || "Use Passcode",
-      cancelLabel: cancelLabel || "Cancel",
-      disableDeviceFallback: false,
-    });
-
-    pauseAppLock(2000);
-    return result.success;
-  } catch {
-    pauseAppLock(2000);
-    return false;
+  const result = await authenticateDevice(language, promptMessage);
+  if (result.success) return true;
+  if (result.reason === "no_device_security") {
+    // The phone itself is unprotected, so there is nothing to verify against.
+    // Opening rather than locking the user out of their own notes.
+    warnNoDeviceSecurity(language);
+    return true;
   }
+  return false;
 }
 
 export function useAppLock() {
   const { preferences, isReady } = useAppStore();
   const [isLocked, setIsLocked] = useState(false);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+  const [lastError, setLastError] = useState<string | null>(null);
 
   const appState = useRef(AppState.currentState);
   const authInProgress = useRef(false);
   const backgroundTimestamp = useRef<number>(0);
-  const cooldownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasHandledInitialBoot = useRef(false);
 
   // STRICT RULE: Only lock entire app when appLockMode is explicitly "app"
   const shouldLockEntireApp = preferences.appLockMode === "app";
+  const language = preferences.language;
 
   const authenticate = useCallback(async (): Promise<boolean> => {
     if (Platform.OS === "web") {
       setIsLocked(false);
       return true;
     }
+    if (authInProgress.current) return false;
 
-    if (authInProgress.current) {
-      return false;
-    }
-
+    authInProgress.current = true;
+    setIsAuthenticating(true);
+    setLastError(null);
     try {
-      authInProgress.current = true;
-      setIsAuthenticating(true);
-
-      const result = await LocalAuthentication.authenticateAsync({
-        promptMessage:
-          preferences.language === "am"
-            ? "ዕለት — መተግበሪያውን ለመክፈት የጣት አሻራ ወይም ፊትዎን ይጠቀሙ"
-            : "Elet — Unlock Spiritual Companion",
-        fallbackLabel: preferences.language === "am" ? "የስልክ መክፈቻ ይለፍ ቃል ተጠቀም" : "Use Passcode",
-        cancelLabel: preferences.language === "am" ? "ሰርዝ" : "Cancel",
-        disableDeviceFallback: false,
-      });
-
+      const result = await authenticateDevice(language);
       if (result.success) {
         setIsLocked(false);
-        setIsAuthenticating(false);
         backgroundTimestamp.current = Date.now();
-        pauseAppLock(2000);
-        if (cooldownTimer.current) clearTimeout(cooldownTimer.current);
-        cooldownTimer.current = setTimeout(() => {
-          authInProgress.current = false;
-        }, 1200);
         return true;
-      } else {
-        setIsAuthenticating(false);
-        if (cooldownTimer.current) clearTimeout(cooldownTimer.current);
-        cooldownTimer.current = setTimeout(() => {
-          authInProgress.current = false;
-        }, 1200);
-        return false;
       }
-    } catch {
-      setIsAuthenticating(false);
-      if (cooldownTimer.current) clearTimeout(cooldownTimer.current);
-      cooldownTimer.current = setTimeout(() => {
-        authInProgress.current = false;
-      }, 1200);
+      if (result.reason === "no_device_security") {
+        setIsLocked(false);
+        warnNoDeviceSecurity(language);
+        return true;
+      }
+      if (result.reason === "failed") {
+        setLastError(
+          language === "am"
+            ? "ማረጋገጥ አልተሳካም። እንደገና ይሞክሩ።"
+            : "Could not verify. Please try again."
+        );
+      }
       return false;
+    } finally {
+      authInProgress.current = false;
+      setIsAuthenticating(false);
     }
-  }, [preferences.language]);
+  }, [language]);
 
   // Trigger lock on initial boot when store becomes ready
   useEffect(() => {
@@ -144,42 +212,31 @@ export function useAppLock() {
       const prev = appState.current;
       appState.current = nextAppState;
 
-      // When leaving active state, record timestamp
       if (prev === "active" && (nextAppState === "inactive" || nextAppState === "background")) {
-        if (!authInProgress.current) {
+        if (!authInProgress.current && Date.now() >= globalLockPauseUntil) {
           backgroundTimestamp.current = Date.now();
         }
       }
 
-      // When returning to active state
-      const isComingFromBackground =
-        prev.match(/inactive|background/) && nextAppState === "active";
+      const isComingFromBackground = /inactive|background/.test(prev) && nextAppState === "active";
+      if (!isComingFromBackground) return;
+      if (authInProgress.current || Date.now() < globalLockPauseUntil) return;
 
-      // If already authenticating or within pause window, ignore
-      if (authInProgress.current || Date.now() < globalLockPauseUntil) {
-        return;
-      }
-
-      if (isComingFromBackground && shouldLockEntireApp) {
-        const threshold = getTimeoutMilliseconds(preferences.autoLockTimeout);
-        const elapsed = Date.now() - (backgroundTimestamp.current || 0);
-
-        if (elapsed >= threshold) {
-          setIsLocked(true);
-          void authenticate();
-        }
+      const threshold = getTimeoutMilliseconds(preferences.autoLockTimeout);
+      const elapsed = Date.now() - (backgroundTimestamp.current || 0);
+      if (elapsed >= threshold) {
+        setIsLocked(true);
+        void authenticate();
       }
     });
 
-    return () => {
-      subscription.remove();
-      if (cooldownTimer.current) clearTimeout(cooldownTimer.current);
-    };
+    return () => subscription.remove();
   }, [shouldLockEntireApp, preferences.autoLockTimeout, authenticate]);
 
   return {
     isLocked,
     isAuthenticating,
+    lastError,
     authenticate,
     unlockManually: () => {
       setIsLocked(false);

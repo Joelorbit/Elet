@@ -1,96 +1,71 @@
 package me.eyuel.elet
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.RingtoneManager
-import android.net.Uri
-import android.os.Build
 import android.os.PowerManager
-import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 
+/**
+ * Receives exact-alarm broadcasts from AlarmManager. Runs without the JavaScript runtime,
+ * so alarms ring even when Elet was swiped from recents or never opened since boot.
+ */
 class EletAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Elet 2.0.0 scheduled alarms with no action; treat them as fire events too.
+        if (intent.action != null && intent.action != EletAlarmScheduler.ACTION_FIRE) return
+
         val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-        val wakeLock = pm.newWakeLock(
-            PowerManager.PARTIAL_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
-            "Elet:AlarmWakeLock"
-        )
-        wakeLock.acquire(15000L) // 15 seconds wake lock
+        val wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Elet:AlarmReceiver")
+        wakeLock.acquire(30_000L)
 
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        try {
+            val alarmId = intent.getIntExtra(EletAlarmScheduler.EXTRA_ALARM_ID, 0)
+            var extras = EletAlarmScheduler.extrasFromIntent(intent)
+            if (extras.optString("titleEn").isEmpty() && extras.optString("titleAm").isEmpty()) {
+                EletAlarmScheduler.findSpec(context, alarmId)?.let { extras = it }
+            }
 
-        val titleAm = intent.getStringExtra("titleAm") ?: "የጸሎት ሰዓት ደርሷል"
-        val titleEn = intent.getStringExtra("titleEn") ?: "Canonical Prayer Time"
-        val subtitleAm = intent.getStringExtra("subtitleAm") ?: "ጸሎትዎን ለመጀመር ዝግጁ ነዎት?"
-        val subtitleEn = intent.getStringExtra("subtitleEn") ?: "It is time for your scheduled devotion."
-        // Android freezes channel sound/vibration settings when first created.
-        val channelId = "elet-native-alarm-v2"
-        val alarmId = intent.getIntExtra("alarmId", (System.currentTimeMillis() % 100000).toInt())
+            val serviceIntent = Intent(context, EletAlarmService::class.java).apply {
+                action = EletAlarmService.ACTION_START
+                putExtra(EletAlarmScheduler.EXTRA_ALARM_ID, alarmId)
+                putExtra(EletAlarmScheduler.EXTRA_TITLE_AM, extras.optString("titleAm"))
+                putExtra(EletAlarmScheduler.EXTRA_TITLE_EN, extras.optString("titleEn"))
+                putExtra(EletAlarmScheduler.EXTRA_SUBTITLE_AM, extras.optString("subtitleAm"))
+                putExtra(EletAlarmScheduler.EXTRA_SUBTITLE_EN, extras.optString("subtitleEn"))
+                putExtra(EletAlarmScheduler.EXTRA_KIND, extras.optString("kind", "prayer"))
+            }
 
-        // Full-screen and click intent targeting MainActivity
-        val activityIntent = Intent(context, MainActivity::class.java).apply {
-            setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            putExtra("alarmMode", "full_alarm")
-            putExtra("titleAm", titleAm)
-            putExtra("titleEn", titleEn)
-            putExtra("subtitleAm", subtitleAm)
-            putExtra("subtitleEn", subtitleEn)
+            try {
+                ContextCompat.startForegroundService(context, serviceIntent)
+            } catch (_: Exception) {
+                // Foreground-service start can be refused (e.g. inexact alarm on Android 12+).
+                // A looping full-screen notification still rings and opens the alarm screen.
+                EletAlarmNotifications.postFallbackAlarm(context, alarmId, extras)
+            }
+
+            EletAlarmScheduler.onFired(context, alarmId)
+        } finally {
+            if (wakeLock.isHeld) wakeLock.release()
         }
+    }
+}
 
-        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        } else {
-            PendingIntent.FLAG_UPDATE_CURRENT
-        }
-        val fullScreenPendingIntent = PendingIntent.getActivity(context, alarmId, activityIntent, flags)
-
-        // Raw sound resource URI
-        val soundUri = try {
-            Uri.parse("android.resource://${context.packageName}/raw/alarm_bell")
-        } catch (_: Exception) {
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        }
-
-        val audioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
-
-        // Create or update notification channel
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (notificationManager.getNotificationChannel(channelId) == null) {
-                val channel = NotificationChannel(channelId, "Prayer & Fasting Alarms", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Solemn Orthodox prayer hours and fasting alerts"
-                    setSound(soundUri, audioAttributes)
-                    enableVibration(true)
-                    vibrationPattern = longArrayOf(0, 500, 300, 500, 300, 500)
-                    lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
-                }
-                notificationManager.createNotificationChannel(channel)
+/** Re-arms every stored alarm after reboot, app update, clock change or permission change. */
+class EletBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            "android.intent.action.QUICKBOOT_POWERON",
+            "com.htc.intent.action.QUICKBOOT_POWERON",
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" -> {
+                try {
+                    EletAlarmScheduler.armAll(context)
+                } catch (_: Exception) {}
             }
         }
-
-        val iconRes = context.resources.getIdentifier("notification_icon", "drawable", context.packageName).takeIf { it != 0 }
-            ?: context.resources.getIdentifier("ic_launcher", "mipmap", context.packageName).takeIf { it != 0 }
-            ?: android.R.drawable.ic_dialog_info
-
-        val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(iconRes)
-            .setContentTitle(titleEn)
-            .setContentText(subtitleEn)
-            .setSubText(titleAm)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setAutoCancel(true)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(fullScreenPendingIntent)
-            .setFullScreenIntent(fullScreenPendingIntent, true)
-
-        notificationManager.notify(alarmId, builder.build())
     }
 }

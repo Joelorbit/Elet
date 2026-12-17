@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -19,6 +19,7 @@ import { useAppLanguage } from "@/src/features/settings/store/app-store";
 import {
   dailyBibleReferences,
   getRandomBibleVerse,
+  getDailyBibleReference,
   type BibleCategory,
 } from "@/src/features/bible/utils/daily-bible";
 import { translate } from "@/src/shared/utils/i18n";
@@ -40,7 +41,10 @@ export default function DailyScriptureScreen() {
   const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
 
   const [selectedCategory, setSelectedCategory] = useState<BibleCategory>("all");
-  const [featuredVerse, setFeaturedVerse] = useState(() => getRandomBibleVerse(language));
+  // Opens on the same verse of the day shown on the Today card; "random" replaces it.
+  const [randomVerse, setRandomVerse] = useState<ReturnType<typeof getRandomBibleVerse> | null>(null);
+  useEffect(() => setRandomVerse(null), [language]);
+  const featuredVerse = randomVerse ?? getDailyBibleReference(new Date(), language);
 
   const filteredVerses =
     selectedCategory === "all"
@@ -49,7 +53,7 @@ export default function DailyScriptureScreen() {
 
   const pickRandom = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    setFeaturedVerse(getRandomBibleVerse(language, selectedCategory));
+    setRandomVerse(getRandomBibleVerse(language, selectedCategory));
   };
 
   const handleShare = async (ref: string, verseText: string) => {

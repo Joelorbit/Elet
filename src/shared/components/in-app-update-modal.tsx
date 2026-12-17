@@ -62,6 +62,18 @@ export function InAppUpdateModal({
 
       const targetFileUri = `${FileSystem.documentDirectory}Elet-Update-v${releaseInfo.version}.apk`;
 
+      // Remove APKs left over from earlier updates (each one is ~30-100 MB).
+      try {
+        const files = await FileSystem.readDirectoryAsync(FileSystem.documentDirectory ?? "");
+        await Promise.all(
+          files
+            .filter((name) => /^Elet-Update-v.*\.apk$/.test(name))
+            .map((name) =>
+              FileSystem.deleteAsync(`${FileSystem.documentDirectory}${name}`, { idempotent: true })
+            )
+        );
+      } catch {}
+
       const downloadResumable = FileSystem.createDownloadResumable(
         downloadUrl,
         targetFileUri,
@@ -81,6 +93,16 @@ export function InAppUpdateModal({
 
       downloadResumableRef.current = downloadResumable;
       const result = await downloadResumable.downloadAsync();
+
+      if (result && result.uri && (result.status < 200 || result.status >= 300)) {
+        // A 403/404/5xx body is not an APK; installing it fails with "problem parsing the package".
+        await FileSystem.deleteAsync(result.uri, { idempotent: true }).catch(() => {});
+        throw new Error(
+          language === "am"
+            ? `ማውረድ አልተሳካም (HTTP ${result.status})። እባክዎ እንደገና ይሞክሩ።`
+            : `Download failed (HTTP ${result.status}). Please try again.`
+        );
+      }
 
       if (result && result.uri) {
         setIsDownloading(false);

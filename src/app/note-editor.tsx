@@ -1,6 +1,6 @@
-import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import React, { useEffect, useRef, useState } from "react";
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import * as Haptics from "expo-haptics";
 
 import {
@@ -44,8 +44,40 @@ export default function NoteEditorScreen() {
   const [pinned, setPinned] = useState(existing?.pinned || false);
   const [sensitive, setSensitive] = useState(existing?.sensitive || false);
 
+  const navigation = useNavigation();
+  const savedOrDeleted = useRef(false);
+  const isDirty =
+    title !== (existing?.title || "") ||
+    body !== (existing?.body || "") ||
+    category !== (existing?.category || "reflection") ||
+    pinned !== (existing?.pinned || false) ||
+    sensitive !== (existing?.sensitive || false);
+
+  // Ask before throwing away typed text (back button, swipe, header back).
+  useEffect(() => {
+    const unsubscribe = navigation.addListener("beforeRemove", (event: any) => {
+      if (savedOrDeleted.current || !isDirty || (!title.trim() && !body.trim())) return;
+      event.preventDefault();
+      Alert.alert(
+        language === "am" ? "ያልተቀመጠ ለውጥ" : "Unsaved changes",
+        language === "am" ? "ለውጦቹን ማስቀመጥ ይፈልጋሉ?" : "Save your changes before leaving?",
+        [
+          {
+            text: language === "am" ? "አትቀምጥ" : "Discard",
+            style: "destructive",
+            onPress: () => navigation.dispatch(event.data.action),
+          },
+          { text: language === "am" ? "ቀጥል" : "Keep editing", style: "cancel" },
+          { text: language === "am" ? "አስቀምጥ" : "Save", onPress: () => handleSave() },
+        ]
+      );
+    });
+    return unsubscribe;
+  });
+
   const handleSave = () => {
     if (!title.trim() && !body.trim()) return;
+    savedOrDeleted.current = true;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     saveNote({
       id,
@@ -59,11 +91,24 @@ export default function NoteEditorScreen() {
   };
 
   const handleDelete = () => {
-    if (id) {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-      deleteNote(id);
-      router.back();
-    }
+    if (!id) return;
+    Alert.alert(
+      language === "am" ? "ማስታወሻውን ይሰርዙ?" : "Delete this note?",
+      language === "am" ? "ይህ መልሶ ሊመለስ አይችልም።" : "This cannot be undone.",
+      [
+        { text: language === "am" ? "ተው" : "Cancel", style: "cancel" },
+        {
+          text: language === "am" ? "ሰርዝ" : "Delete",
+          style: "destructive",
+          onPress: () => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            savedOrDeleted.current = true;
+            deleteNote(id);
+            router.back();
+          },
+        },
+      ]
+    );
   };
 
   return (

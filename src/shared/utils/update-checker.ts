@@ -58,7 +58,8 @@ export async function checkGitHubRelease(): Promise<UpdateCheckResult> {
     const releaseInfo: ReleaseInfo = {
       version: latestVersion,
       name: data.name || `Release v${latestVersion}`,
-      body: data.body || "Performance improvements and updates.",
+      // Empty body lets the modal show its own localized fallback text.
+      body: data.body || "",
       publishedAt: data.published_at || new Date().toISOString(),
       apkDownloadUrl: apkAsset?.browser_download_url || data.html_url,
       htmlUrl: data.html_url || `https://github.com/${GITHUB_REPO}/releases`,

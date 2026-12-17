@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import type {
@@ -20,7 +20,8 @@ import type {
 } from "@/src/types/app";
 import { formatDateKey } from "@/src/features/streaks/utils/streaks";
 import { syncAllAppReminders } from "@/src/features/settings/utils/reminders";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
+import { cancelAllNativeAlarms } from "@/src/shared/utils/native-alarm";
 
 const STORAGE_KEY = "@elet_state_v3";
 
@@ -174,6 +175,52 @@ const DEFAULT_FASTING: FastingPreferences = {
   customFastPlans: [],
 };
 
+const isObject = (v: unknown): v is Record<string, any> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Drops fields with the wrong shape so a damaged or foreign file can't crash the app. */
+export function sanitizeBackup(input: unknown): Partial<AppStateData> {
+  if (!isObject(input)) throw new Error("Not an Elet backup");
+  const out: Partial<AppStateData> = {};
+  const arrayOf = <T,>(value: unknown, check: (item: any) => boolean): T[] | undefined =>
+    Array.isArray(value) ? (value.filter(check) as T[]) : undefined;
+  const hasId = (item: any) => isObject(item) && typeof item.id === "string";
+  const withDates = (item: any) =>
+    hasId(item) && (item.completedDates === undefined || Array.isArray(item.completedDates));
+
+  if (isObject(input.preferences)) out.preferences = input.preferences as UserPreferences;
+  out.prayers = arrayOf<PrayerRoutine>(input.prayers, withDates)?.map((p) => ({ ...p, completedDates: p.completedDates ?? [] }));
+  out.readingPlans = arrayOf<CustomReadingPlan>(input.readingPlans, withDates)?.map((r) => ({ ...r, completedDates: r.completedDates ?? [] }));
+  if (isObject(input.fastingPreferences)) {
+    const f = input.fastingPreferences as FastingPreferences;
+    out.fastingPreferences = { ...f, customFastPlans: arrayOf<CustomFastPlan>(f.customFastPlans, hasId) ?? [] };
+  }
+  if (isObject(input.spiritualFather)) {
+    const sf = input.spiritualFather as SpiritualFatherProfile;
+    out.spiritualFather = { ...sf, penanceItems: Array.isArray(sf.penanceItems) ? sf.penanceItems : [] };
+  }
+  if (isObject(input.readingProgress)) {
+    const rp = input.readingProgress as ReadingProgress;
+    out.readingProgress = {
+      completedIds: Array.isArray(rp.completedIds) ? rp.completedIds : [],
+      reflections: isObject(rp.reflections) ? (rp.reflections as Record<string, string>) : {},
+      favoriteIds: Array.isArray(rp.favoriteIds) ? rp.favoriteIds : [],
+    };
+  }
+  out.dailyPracticeDates = arrayOf<string>(input.dailyPracticeDates, (d) => typeof d === "string");
+  out.notes = arrayOf<JournalNote>(input.notes, hasId);
+  out.confessionSessions = arrayOf<ConfessionSession>(input.confessionSessions, hasId);
+  out.confessionTicks = arrayOf<ConfessionTick>(input.confessionTicks, hasId);
+  out.intercessions = arrayOf<Intercession>(input.intercessions, hasId)?.map((i) => ({
+    ...i,
+    prayedDates: Array.isArray(i.prayedDates) ? i.prayedDates : [],
+  }));
+  for (const key of Object.keys(out) as (keyof AppStateData)[]) {
+    if (out[key] === undefined) delete out[key];
+  }
+  return out;
+}
+
 const DEFAULT_SPIRITUAL_FATHER: SpiritualFatherProfile = {
   name: "",
   church: "",
@@ -251,14 +298,24 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [intercessions, setIntercessions] = useState<Intercession[]>([]);
   const [confessionLocked, setConfessionLocked] = useState(false);
   const [isReady, setIsReady] = useState(false);
+  const saveBlocked = useRef(false);
 
   // Load from AsyncStorage on mount
   useEffect(() => {
     async function loadStoredState() {
+      let raw: string | null = null;
       try {
-        const raw = await AsyncStorage.getItem(STORAGE_KEY);
+        raw = await AsyncStorage.getItem(STORAGE_KEY);
+      } catch {
+        // Storage could not be read (e.g. a row too large for the cursor window). Saved
+        // data may still be intact, so never overwrite it during this session.
+        saveBlocked.current = true;
+        setIsReady(true);
+        return;
+      }
+      try {
         if (raw) {
-          const parsed = JSON.parse(raw) as Partial<AppStateData>;
+          const parsed = sanitizeBackup(JSON.parse(raw));
           if (parsed.preferences) setPreferences((prev) => ({ ...prev, ...parsed.preferences }));
           if (parsed.prayers) setPrayers(parsed.prayers);
           if (parsed.readingPlans) setReadingPlans(parsed.readingPlans);
@@ -278,7 +335,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
           if (parsed.intercessions) setIntercessions(parsed.intercessions);
         }
       } catch {
-        // Fallback to defaults
+        // Unreadable JSON: keep a copy before defaults are saved over it.
+        if (raw) {
+          await AsyncStorage.setItem(STORAGE_KEY + "_corrupt_" + Date.now(), raw).catch(() => {});
+        }
       } finally {
         setIsReady(true);
       }
@@ -286,9 +346,25 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     void loadStoredState();
   }, []);
 
-  // Save to AsyncStorage on change
+  // Today counts toward the streak only while at least one prayer or reading is
+  // checked off today; unchecking the last one removes it again. Past days are kept.
   useEffect(() => {
     if (!isReady) return;
+    const todayKey = formatDateKey(new Date());
+    const doneToday =
+      prayers.some((p) => p.completedDates?.includes(todayKey)) ||
+      (readingPlans ?? []).some((r) => r.completedDates?.includes(todayKey));
+    setDailyPracticeDates((prev) => {
+      const has = prev.includes(todayKey);
+      if (doneToday && !has) return [...prev, todayKey];
+      if (!doneToday && has) return prev.filter((d) => d !== todayKey);
+      return prev;
+    });
+  }, [isReady, prayers, readingPlans]);
+
+  // Save to AsyncStorage on change
+  useEffect(() => {
+    if (!isReady || saveBlocked.current) return;
     const dataToStore: AppStateData = {
       preferences,
       prayers,
@@ -382,7 +458,6 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         return { ...p, completedDates: nextDates };
       })
     );
-    setDailyPracticeDates((prev) => (prev.includes(todayKey) ? prev : [...prev, todayKey]));
   }, []);
 
   const addCustomPrayer = useCallback(
@@ -440,7 +515,6 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         return { ...r, completedDates: nextDates };
       })
     );
-    setDailyPracticeDates((prev) => (prev.includes(todayKey) ? prev : [...prev, todayKey]));
   }, []);
 
   const addCustomReading = useCallback(
@@ -587,8 +661,12 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     (noteInput: Omit<JournalNote, "id" | "createdAt" | "updatedAt"> & { id?: string }) => {
       const now = new Date().toISOString();
       if (noteInput.id) {
+        const id = noteInput.id;
         setNotes((prev) =>
-          prev.map((n) => (n.id === noteInput.id ? { ...n, ...noteInput, updatedAt: now } : n))
+          prev.some((n) => n.id === id)
+            ? prev.map((n) => (n.id === id ? { ...n, ...noteInput, id, updatedAt: now } : n))
+            : // Note vanished meanwhile (e.g. a backup import): keep the text as a new note.
+              [{ ...noteInput, id, createdAt: now, updatedAt: now }, ...prev]
         );
       } else {
         const newNote: JournalNote = {
@@ -691,7 +769,17 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     setIntercessions((prev) => prev.filter((i) => i.id !== id));
   }, []);
 
-  const importBackupData = useCallback(async (data: Partial<AppStateData>) => {
+  const importBackupData = useCallback(async (input: Partial<AppStateData>) => {
+    const data = sanitizeBackup(input);
+    if (data.preferences) data.preferences = { ...DEFAULT_PREFERENCES, ...data.preferences, onboardingComplete: true };
+    if (data.fastingPreferences) {
+      data.fastingPreferences = {
+        ...DEFAULT_FASTING,
+        ...data.fastingPreferences,
+        customFastPlans: data.fastingPreferences.customFastPlans || DEFAULT_FASTING.customFastPlans,
+      };
+    }
+    saveBlocked.current = false;
     if (data.preferences) setPreferences(data.preferences);
     if (data.prayers) setPrayers(data.prayers);
     if (data.readingPlans) setReadingPlans(data.readingPlans);
@@ -723,9 +811,18 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   }, [preferences, prayers, readingPlans, fastingPreferences, spiritualFather, readingProgress, dailyPracticeDates, notes, confessionSessions, confessionTicks, intercessions]);
 
   const clearAllData = useCallback(async () => {
+    saveBlocked.current = false;
     try {
       await AsyncStorage.removeItem(STORAGE_KEY);
     } catch {}
+    // Deleted prayers must stop ringing too.
+    await cancelAllNativeAlarms();
+    if (Platform.OS !== "web") {
+      try {
+        const Notifications = await import("expo-notifications");
+        await Notifications.cancelAllScheduledNotificationsAsync();
+      } catch {}
+    }
     setPreferences(DEFAULT_PREFERENCES);
     setPrayers(DEFAULT_PRAYERS);
     setReadingPlans(DEFAULT_READINGS);
@@ -853,6 +950,29 @@ export function useAppLanguage(): AppLanguage {
   return useAppStore().preferences.language;
 }
 
+/** Today's date key; re-renders at midnight and when the app returns to the foreground. */
 export function useTodayKey(): string {
-  return formatDateKey(new Date());
+  const [key, setKey] = useState(() => formatDateKey(new Date()));
+  useEffect(() => {
+    const refresh = () => setKey(formatDateKey(new Date()));
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      const now = new Date();
+      const next = new Date(now);
+      next.setHours(24, 0, 1, 0);
+      timer = setTimeout(() => {
+        refresh();
+        schedule();
+      }, next.getTime() - now.getTime());
+    };
+    schedule();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") refresh();
+    });
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
+  }, []);
+  return key;
 }
