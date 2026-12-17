@@ -9,6 +9,7 @@ export interface ReleaseInfo {
   body: string;
   publishedAt: string;
   apkDownloadUrl?: string;
+  apkSize?: number;
   htmlUrl: string;
 }
 
@@ -63,6 +64,7 @@ export async function checkGitHubRelease(): Promise<UpdateCheckResult> {
       body: plainReleaseNotes(data.body || ""),
       publishedAt: data.published_at || new Date().toISOString(),
       apkDownloadUrl: apkAsset?.browser_download_url || data.html_url,
+      apkSize: typeof apkAsset?.size === "number" && apkAsset.size > 0 ? apkAsset.size : undefined,
       htmlUrl: data.html_url || `https://github.com/${GITHUB_REPO}/releases`,
     };
 

@@ -1,3 +1,15 @@
+Elet 2.1.1
+
+Fixes
+- The Install Now button opens the Android installer after you allow Elet to install apps.
+- A completed update download stays available if Android restarts Elet while opening install settings.
+- Update downloads are checked for completeness before Android is asked to install them.
+- Added a warm dark theme and locally served Amharic fonts to the landing page.
+
+Requires Android 8.0 or newer. Updating keeps all your data.
+
+---
+
 Elet 2.1.0
 
 Alarms that keep their hour

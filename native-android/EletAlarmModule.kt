@@ -8,10 +8,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import java.io.File
 import org.json.JSONObject
 
 class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext) {
@@ -35,7 +37,38 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
         }
     }
 
-    /** One-shot alarm, used by the "test alarm" button. */
+    /** Open the installer without holding an activity-result request across an app update. */
+    @ReactMethod
+    fun installApk(fileUri: String, promise: Promise) {
+        try {
+            val uri = Uri.parse(fileUri)
+            val path = uri.path
+            val file = if (uri.scheme == "file" && path != null) File(path).canonicalFile else null
+            if (file == null || file.parentFile != context.filesDir.canonicalFile ||
+                !file.name.startsWith("Elet-Update-v") || file.extension != "apk" || !file.isFile
+            ) {
+                promise.reject("APK_MISSING", "The downloaded update is missing.")
+                return
+            }
+
+            val contentUri = FileProvider.getUriForFile(
+                context, "${context.packageName}.FileSystemFileProvider", file
+            )
+            val intent = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(contentUri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val activity = reactApplicationContext.currentActivity
+            if (activity != null) {
+                activity.startActivity(intent)
+            } else {
+                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            promise.resolve(true)
+        } catch (e: Exception) {
+            promise.reject("INSTALL_ERROR", e.message ?: "Could not open the Android installer.", e)
+        }
+    }
+
     @ReactMethod
     fun updateWidget(snapshotJson: String, promise: Promise) {
         try {
@@ -46,6 +79,7 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
         }
     }
 
+    /** One-shot alarm, used by the "test alarm" button. */
     @ReactMethod
     fun scheduleFullScreenAlarm(
         alarmId: Double,

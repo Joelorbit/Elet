@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Modal,
   Platform,
@@ -12,11 +12,21 @@ import * as IntentLauncher from "expo-intent-launcher";
 import * as Linking from "expo-linking";
 import * as Haptics from "expo-haptics";
 import * as Device from "expo-device";
+import { applicationId } from "expo-application";
+import { installDownloadedApk } from "@/src/shared/utils/native-alarm";
 import { LucideIcon } from "@/src/shared/components/icons";
 import { useAppColors } from "@/src/theme/theme-provider";
 import { AppText as Text, Card, PrimaryButton } from "@/src/theme/app-ui";
 import type { ReleaseInfo } from "@/src/shared/utils/update-checker";
 import type { AppLanguage } from "@/src/types/app";
+
+const MIN_APK_BYTES = 1_000_000;
+
+async function hasCompleteApk(uri: string, expectedSize?: number): Promise<boolean> {
+  const info = await FileSystem.getInfoAsync(uri);
+  if (!info.exists || info.isDirectory) return false;
+  return expectedSize === undefined ? info.size >= MIN_APK_BYTES : info.size === expectedSize;
+}
 
 interface InAppUpdateModalProps {
   visible: boolean;
@@ -37,66 +47,87 @@ export function InAppUpdateModal({
   const [downloadedMB, setDownloadedMB] = useState("0");
   const [totalMB, setTotalMB] = useState("0");
   const [isDownloading, setIsDownloading] = useState(false);
-  const [isDownloaded, setIsDownloaded] = useState(false);
   const [downloadedFileUri, setDownloadedFileUri] = useState<string | null>(null);
+  const [isCheckingDownload, setIsCheckingDownload] = useState(true);
+  const [isLaunching, setIsLaunching] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const actionInProgress = useRef(false);
 
-  const downloadResumableRef = useRef<FileSystem.DownloadResumable | null>(null);
+  const documentDirectory = FileSystem.documentDirectory;
+  const version = releaseInfo?.version.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const targetFileUri = Platform.OS === "android" && documentDirectory && version
+    ? `${documentDirectory}Elet-Update-v${version}.apk`
+    : null;
+  const apkSize = releaseInfo?.apkSize;
+  const isDownloaded = targetFileUri !== null && downloadedFileUri === targetFileUri;
+
+  useEffect(() => {
+    if (!visible || !targetFileUri) return;
+
+    let active = true;
+    setIsCheckingDownload(true);
+    void hasCompleteApk(targetFileUri, apkSize)
+      .then((complete) => {
+        if (active) setDownloadedFileUri(complete ? targetFileUri : null);
+      })
+      .catch(() => {
+        if (active) setDownloadedFileUri(null);
+      })
+      .finally(() => {
+        if (active) setIsCheckingDownload(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [visible, targetFileUri, apkSize]);
 
   if (!releaseInfo) return null;
 
   const handleStartDownload = async () => {
+    if (actionInProgress.current) return;
+    actionInProgress.current = true;
+    setErrorMessage(null);
     const downloadUrl = releaseInfo.apkDownloadUrl || releaseInfo.htmlUrl;
-
-    if (!downloadUrl.endsWith(".apk")) {
-      // Fallback for non-direct apk URL
-      void Linking.openURL(downloadUrl);
-      onClose();
-      return;
-    }
+    const partialFileUri = targetFileUri ? `${targetFileUri}.part` : null;
 
     try {
+      if (!documentDirectory || !targetFileUri || !partialFileUri || !downloadUrl.endsWith(".apk")) {
+        await Linking.openURL(downloadUrl);
+        onClose();
+        return;
+      }
+
       setIsDownloading(true);
-      setErrorMessage(null);
+      setDownloadProgress(0);
+      setDownloadedMB("0");
+      setTotalMB("0");
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 
-      const targetFileUri = `${FileSystem.documentDirectory}Elet-Update-v${releaseInfo.version}.apk`;
+      // Clear older versions and partial downloads before starting a new transfer.
+      const files = await FileSystem.readDirectoryAsync(documentDirectory).catch(() => []);
+      await Promise.all(
+        files
+          .filter((name) => /^Elet-Update-v.*\.apk(?:\.part)?$/.test(name))
+          .map((name) => FileSystem.deleteAsync(`${documentDirectory}${name}`, { idempotent: true })
+            .catch(() => {}))
+      );
 
-      // Remove APKs left over from earlier updates (each one is ~30-100 MB).
-      try {
-        const files = await FileSystem.readDirectoryAsync(FileSystem.documentDirectory ?? "");
-        await Promise.all(
-          files
-            .filter((name) => /^Elet-Update-v.*\.apk$/.test(name))
-            .map((name) =>
-              FileSystem.deleteAsync(`${FileSystem.documentDirectory}${name}`, { idempotent: true })
-            )
-        );
-      } catch {}
-
-      const downloadResumable = FileSystem.createDownloadResumable(
+      const download = FileSystem.createDownloadResumable(
         downloadUrl,
-        targetFileUri,
+        partialFileUri,
         {},
-        (downloadProgressData) => {
-          const written = downloadProgressData.totalBytesWritten;
-          const expected = downloadProgressData.totalBytesExpectedToWrite;
-
-          if (expected > 0) {
-            const progress = written / expected;
-            setDownloadProgress(Math.min(1, Math.max(0, progress)));
-            setDownloadedMB((written / (1024 * 1024)).toFixed(1));
-            setTotalMB((expected / (1024 * 1024)).toFixed(1));
+        ({ totalBytesWritten, totalBytesExpectedToWrite }) => {
+          if (totalBytesExpectedToWrite > 0) {
+            setDownloadProgress(Math.min(1, totalBytesWritten / totalBytesExpectedToWrite));
+            setDownloadedMB((totalBytesWritten / (1024 * 1024)).toFixed(1));
+            setTotalMB((totalBytesExpectedToWrite / (1024 * 1024)).toFixed(1));
           }
         }
       );
+      const result = await download.downloadAsync();
 
-      downloadResumableRef.current = downloadResumable;
-      const result = await downloadResumable.downloadAsync();
-
-      if (result && result.uri && (result.status < 200 || result.status >= 300)) {
-        // A 403/404/5xx body is not an APK; installing it fails with "problem parsing the package".
-        await FileSystem.deleteAsync(result.uri, { idempotent: true }).catch(() => {});
+      if (result && (result.status < 200 || result.status >= 300)) {
         throw new Error(
           language === "am"
             ? `ማውረድ አልተሳካም (HTTP ${result.status})። እባክዎ እንደገና ይሞክሩ።`
@@ -104,53 +135,74 @@ export function InAppUpdateModal({
         );
       }
 
-      if (result && result.uri) {
-        setIsDownloading(false);
-        setIsDownloaded(true);
-        setDownloadedFileUri(result.uri);
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      if (!result || !(await hasCompleteApk(partialFileUri, apkSize))) {
+        throw new Error(
+          language === "am"
+            ? "የወረደው ፋይል ያልተሟላ ነው። እባክዎ እንደገና ያውርዱ።"
+            : "The download is incomplete. Please download again."
+        );
       }
-    } catch (err: unknown) {
+
+      // Only completed downloads have the final filename, including after a restart.
+      await FileSystem.moveAsync({ from: partialFileUri, to: targetFileUri });
+      setDownloadedFileUri(targetFileUri);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } catch (error) {
+      if (partialFileUri) {
+        await FileSystem.deleteAsync(partialFileUri, { idempotent: true }).catch(() => {});
+      }
+      setErrorMessage(error instanceof Error ? error.message : "Download failed.");
+    } finally {
       setIsDownloading(false);
-      const msg = err instanceof Error ? err.message : "Download failed";
-      setErrorMessage(msg);
+      actionInProgress.current = false;
     }
   };
 
-  const triggerInstall = async (fileUriToInstall?: string) => {
-    const fileUri = fileUriToInstall || downloadedFileUri;
-    if (!fileUri) return;
+  const triggerInstall = async () => {
+    if (!isDownloaded || !targetFileUri || actionInProgress.current) return;
+    actionInProgress.current = true;
+    setIsLaunching(true);
+    setErrorMessage(null);
 
     try {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
 
-      if (Platform.OS === "android") {
-        // Android 8+ requires the user to allow this app as an install source.
-        // Send them to Elet's system setting; the downloaded APK remains ready
-        // when they return and tap Install Now again.
-        const canInstallPackages = await Device.isSideLoadingEnabledAsync();
-        if (!canInstallPackages) {
-          await IntentLauncher.startActivityAsync(
-            "android.settings.MANAGE_UNKNOWN_APP_SOURCES",
-            { data: "package:me.eyuel.elet" }
-          );
+      if (!(await hasCompleteApk(targetFileUri, apkSize))) {
+        setDownloadedFileUri(null);
+        setErrorMessage(language === "am"
+          ? "የዝማኔው ፋይል አልተገኘም። እባክዎ እንደገና ያውርዱ።"
+          : "The update file is missing or incomplete. Please download it again.");
+        return;
+      }
+
+      if (!(await Device.isSideLoadingEnabledAsync())) {
+        await IntentLauncher.startActivityAsync(
+          Number(Platform.Version) >= 26
+            ? "android.settings.MANAGE_UNKNOWN_APP_SOURCES"
+            : "android.settings.SECURITY_SETTINGS",
+          Number(Platform.Version) >= 26 && applicationId ? { data: `package:${applicationId}` } : {}
+        );
+        if (!(await Device.isSideLoadingEnabledAsync())) {
+          setErrorMessage(language === "am"
+            ? "ለመቀጠል ዕለት መተግበሪያ እንዲጭን ይፍቀዱ።"
+            : "Allow Elet to install apps to continue.");
           return;
         }
+      }
 
-        const contentUri = await FileSystem.getContentUriAsync(fileUri);
-        await IntentLauncher.startActivityAsync("android.intent.action.INSTALL_PACKAGE", {
+      if (!(await installDownloadedApk(targetFileUri))) {
+        const contentUri = await FileSystem.getContentUriAsync(targetFileUri);
+        await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
           data: contentUri,
-          flags: 1, // FLAG_GRANT_READ_URI_PERMISSION
+          flags: 1, // Intent.FLAG_GRANT_READ_URI_PERMISSION
           type: "application/vnd.android.package-archive",
         });
-      } else {
-        void Linking.openURL(releaseInfo.htmlUrl);
       }
-    } catch (err: unknown) {
-      // Keep the completed APK and show the install error. Opening its remote
-      // URL here sends users back to Chrome and downloads it a second time.
-      const msg = err instanceof Error ? err.message : "Could not open Android package installer";
-      setErrorMessage(msg);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Could not open the Android installer.");
+    } finally {
+      setIsLaunching(false);
+      actionInProgress.current = false;
     }
   };
 
@@ -245,21 +297,22 @@ export function InAppUpdateModal({
                 </View>
                 <Text style={{ fontSize: 12, color: colors.text }}>
                   {language === "am"
-                    ? "አዲሱ ስሪት ወደ ስልክዎ ወርዷል። ለመጫን ከታች ያለውን አዝራር ይጫኑ።"
-                    : "The update APK is saved locally. Tap below to install."}
+                    ? "አዲሱ ስሪት ወደ ስልክዎ ወርዷል። «አሁን ጫን» ይጫኑ። አንድሮይድ ከጠየቀ ዕለት መተግበሪያ እንዲጭን ይፍቀዱና ይመለሱ።"
+                    : "The update is saved on your phone. Tap Install Now. If Android asks, allow Elet to install apps and return here."}
                 </Text>
               </Card>
             )}
 
-            {/* Error Display */}
-            {errorMessage && (
-              <Card style={{ backgroundColor: colors.dangerContainer, borderColor: colors.danger, padding: 12 }}>
-                <Text style={{ fontSize: 12, color: colors.danger, fontWeight: "700" }}>
-                  {`${language === "am" ? "ማውረድ/መጫን አልተሳካም" : "Download / Install Error"}: ${errorMessage}`}
-                </Text>
-              </Card>
-            )}
           </ScrollView>
+
+          {/* Error Display */}
+          {errorMessage && (
+            <Card style={{ backgroundColor: colors.dangerContainer, borderColor: colors.danger, padding: 12 }}>
+              <Text style={{ fontSize: 12, color: colors.danger, fontWeight: "700" }}>
+                {`${language === "am" ? "ማውረድ/መጫን አልተሳካም" : "Download / Install Error"}: ${errorMessage}`}
+              </Text>
+            </Card>
+          )}
 
           {/* Action Buttons */}
           <View style={[styles.actionsRow, { borderTopColor: colors.border }]}>
@@ -271,17 +324,26 @@ export function InAppUpdateModal({
                       ? "በማውረድ ላይ..."
                       : "Downloading..."
                     : language === "am"
-                    ? "አውርድና ጫን (~30 MB)"
-                    : "Download & Install (~30 MB)"
+                    ? "አውርድና ጫን"
+                    : "Download & Install"
                 }
                 icon={isDownloading ? "refresh" : "sparkles"}
-                disabled={isDownloading}
+                disabled={isDownloading || (targetFileUri !== null && isCheckingDownload)}
                 onPress={handleStartDownload}
               />
             ) : (
               <PrimaryButton
-                label={language === "am" ? "አሁን ጫን (Install Now)" : "Install Now"}
+                label={
+                  isLaunching
+                    ? language === "am"
+                      ? "ጫኚው እየተከፈተ ነው..."
+                      : "Opening installer..."
+                    : language === "am"
+                    ? "አሁን ጫን"
+                    : "Install Now"
+                }
                 icon="check"
+                disabled={isLaunching}
                 onPress={() => void triggerInstall()}
               />
             )}

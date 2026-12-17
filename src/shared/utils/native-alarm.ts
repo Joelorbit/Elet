@@ -170,3 +170,10 @@ export async function updateHomeWidget(snapshot: WidgetSnapshot): Promise<void> 
     console.warn('[Elet] Widget update failed', error);
   }
 }
+
+/** Return false when the installed Android build has no native APK launcher. */
+export async function installDownloadedApk(fileUri: string): Promise<boolean> {
+  if (!EletAlarmModule?.installApk) return false;
+  await EletAlarmModule.installApk(fileUri);
+  return true;
+}
