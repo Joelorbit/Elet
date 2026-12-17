@@ -1,3 +1,19 @@
+Elet 2.1.2
+
+Updates
+- The in-app updater now downloads the APK built for your phone's processor: about 39 MB instead of 86 MB.
+- The update size is shown on the download button.
+- If Android cannot open the installer, a link lets you download the update in the browser instead.
+
+Website
+- The hero shows a 24-hour dial with the seven hours and a live countdown to the next prayer.
+- The prayer-hours chart follows the sun across the horizon, marks the current time and counts down to the chosen hour.
+- The navigation bar stays at the top while you scroll and shows the section you are reading.
+
+Requires Android 8.0 or newer. Updating keeps all your data.
+
+---
+
 Elet 2.1.1
 
 Fixes
@@ -35,7 +51,7 @@ Fixes
 - Unsaved notes are no longer lost, and deleting a note asks first.
 
 Downloads
-- Elet-Release.apk: works on every phone and is used by the in-app updater.
+- Elet-Release.apk: works on every phone.
 - Elet-Release-arm64-v8a.apk: smaller download for most modern phones.
 - Elet-Release-armeabi-v7a.apk: older 32-bit phones.
 - Elet-Release.aab: Google Play upload.

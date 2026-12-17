@@ -19,6 +19,7 @@
 </head>
 <body id="top">
   <a href="#main" class="skip" data-i18n="skip">Skip to content</a>
+  <div class="header-bar">
   <header class="header wrap">
     <a class="brand" href="#top" aria-label="Elet">
       <img src="assets/icon.png" alt="" width="39" height="39">
@@ -37,6 +38,7 @@
       <a class="button button-outline" href="#download" data-i18n="barDownload">Download</a>
     </div>
   </header>
+  </div>
 
   <main id="main">
     <section class="hero wrap" aria-labelledby="hero-title">
@@ -58,7 +60,7 @@
         <div class="hero-phone">
           <img src="assets/screenshots/screen-today.jpg" width="720" height="1560" alt="Elet Today screen with the Ethiopian date, fasting status, and daily verse" data-i18n-alt="todayAlt" fetchpriority="high">
         </div>
-        <figcaption><span class="caption-dot" aria-hidden="true"></span><span data-i18n="todayLabel">The Today screen</span></figcaption>
+        <figcaption><span class="caption-dot" aria-hidden="true"></span><span id="hero-next">The seven hours of prayer</span></figcaption>
       </figure>
     </section>
 
@@ -80,6 +82,7 @@
             <div class="hour-detail" aria-live="polite">
               <span id="hour-am" lang="am">ነግህ</span>
               <span id="hour-name">Morning prayer · 07:00</span>
+              <span id="hour-countdown"></span>
             </div>
           </div>
           <ol class="hour-list" id="hour-list">

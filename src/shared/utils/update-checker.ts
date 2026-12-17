@@ -1,4 +1,5 @@
 import { Alert, Platform } from "react-native";
+import * as Device from "expo-device";
 import * as Linking from "expo-linking";
 import appJson from "@/app.json";
 import { plainReleaseNotes } from "@/src/shared/utils/release-notes";
@@ -49,10 +50,18 @@ export async function checkGitHubRelease(): Promise<UpdateCheckResult> {
             typeof a.browser_download_url === "string"
         )
       : [];
-    // The legacy asset name remains the universal APK. Never pick the first
-    // architecture split: it can be incompatible with the device requesting
-    // the in-app update.
+    // The legacy asset name remains the universal APK. Never pick an
+    // architecture split blindly: it can be incompatible with the device.
+    // Prefer the split that matches this phone's CPU: less than half the size of
+    // the universal APK, same signature and versionCode, so it installs over it.
+    const abis = (Device.supportedCpuArchitectures ?? []).map((abi) => abi.toLowerCase());
+    const abiAsset = (abi: string) =>
+      abis.includes(abi)
+        ? apkAssets.find((asset: { name?: string }) => asset.name === `Elet-Release-${abi}.apk`)
+        : undefined;
     const apkAsset =
+      abiAsset("arm64-v8a") ??
+      abiAsset("armeabi-v7a") ??
       apkAssets.find((asset: { name?: string }) => asset.name === "Elet-Release.apk") ??
       apkAssets.find((asset: { name?: string }) => (asset.name || "").toLowerCase().includes("universal")) ??
       apkAssets[0];

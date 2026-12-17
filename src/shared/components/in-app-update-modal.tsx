@@ -207,6 +207,7 @@ export function InAppUpdateModal({
   };
 
   const progressPercent = Math.round(downloadProgress * 100);
+  const sizeLabel = apkSize ? ` (${Math.round(apkSize / (1024 * 1024))} MB)` : "";
 
   return (
     <Modal
@@ -281,7 +282,7 @@ export function InAppUpdateModal({
                 </View>
 
                 <Text style={{ fontSize: 11, color: colors.muted, textAlign: "right" }}>
-                  {`${downloadedMB} MB / ${totalMB || "~30"} MB`}
+                  {totalMB !== "0" ? `${downloadedMB} MB / ${totalMB} MB` : `${downloadedMB} MB`}
                 </Text>
               </Card>
             )}
@@ -307,10 +308,19 @@ export function InAppUpdateModal({
 
           {/* Error Display */}
           {errorMessage && (
-            <Card style={{ backgroundColor: colors.dangerContainer, borderColor: colors.danger, padding: 12 }}>
+            <Card style={{ backgroundColor: colors.dangerContainer, borderColor: colors.danger, padding: 12, marginHorizontal: 16, gap: 8 }}>
               <Text style={{ fontSize: 12, color: colors.danger, fontWeight: "700" }}>
                 {`${language === "am" ? "ማውረድ/መጫን አልተሳካም" : "Download / Install Error"}: ${errorMessage}`}
               </Text>
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => void Linking.openURL(releaseInfo.apkDownloadUrl || releaseInfo.htmlUrl)}
+                style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, paddingVertical: 4 })}
+              >
+                <Text style={{ fontSize: 12, color: colors.primary, fontWeight: "800", textDecorationLine: "underline" }}>
+                  {language === "am" ? "በአሳሽ አውርድና ጫን" : "Download in the browser instead"}
+                </Text>
+              </Pressable>
             </Card>
           )}
 
@@ -324,8 +334,8 @@ export function InAppUpdateModal({
                       ? "በማውረድ ላይ..."
                       : "Downloading..."
                     : language === "am"
-                    ? "አውርድና ጫን"
-                    : "Download & Install"
+                    ? `አውርድና ጫን${sizeLabel}`
+                    : `Download & Install${sizeLabel}`
                 }
                 icon={isDownloading ? "refresh" : "sparkles"}
                 disabled={isDownloading || (targetFileUri !== null && isCheckingDownload)}

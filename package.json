@@ -1,7 +1,7 @@
 {
   "name": "elet",
   "main": "expo-router/entry",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "dependencies": {
     "@expo-google-fonts/lexend": "^0.4.1",
     "@expo-google-fonts/noto-sans-ethiopic": "^0.4.2",
