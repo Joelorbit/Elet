@@ -2,1384 +2,1044 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Elet • ዕለት — Ethiopian Orthodox Spiritual Companion</title>
-  <meta name="description" content="The complete Ethiopian Orthodox Tewahedo companion. 81-Canon Scriptures, 24-Year Bahire Hasab (2018–2041), 3D Roller Exact Prayer Alarms, Fasting Tracker & Biometric Confession Journal. 100% Offline." />
-  <meta property="og:title" content="Elet • ዕለት — Ethiopian Orthodox Companion" />
-  <meta property="og:description" content="81-Canon Scriptures, 24-Year Bahire Hasab, Exact Prayer Alarms, Fasting Tracker. Download Latest Release APK." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Elet ዕለት: Ethiopian Orthodox prayer companion for Android</title>
+  <meta name="description" content="The seven prayer hours with alarms that ring even when the app is closed, the Bahire Hasab calendar, fasting, scripture and a private journal. Free, offline, no account." />
+  <meta name="theme-color" content="#0E1730" />
+  <meta property="og:title" content="Elet ዕለት: keep the hours of the Church" />
+  <meta property="og:description" content="Ethiopian Orthodox Tewahedo companion for Android. Prayer-hour alarms, Bahire Hasab calendar, fasting, scripture, private journal. Free and offline." />
   <meta property="og:image" content="assets/icon.png" />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/png" href="assets/icon.png" />
-  
-  <!-- Google Fonts: Outfit (Display & Titles) + Lexend (Body & UI) + Noto Sans Ethiopic -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&family=Noto+Sans+Ethiopic:wght@400;600;700;900&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  
-  <!-- Phosphor Icons (Official) -->
-  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
-  
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Ethiopic:wght@400;600;700&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="assets/screenshots/screen-today.jpg" />
+
   <style>
     :root {
-      --primary: #8E4424;          /* Deep Ethiopian Terracotta */
-      --primary-dark: #58240E;     /* Dark Sacred Ochre */
-      --primary-light: #C57A38;    /* Warm Amber */
-      --primary-container: rgba(142, 68, 36, 0.10);
-      --bg: #FAF7F2;               /* Sacred Cream */
-      --surface: #FFFFFF;          /* Pure White Card */
-      --surface-container: #F3ECE1;/* Parchment Accent */
-      --surface-elevated: #ECE3D4; /* Deep Cream */
-      --border: #E6DCCD;           /* Warm Sand Border */
-      --border-accent: #D7C9B6;
-      --text: #1E1510;             /* Espresso Ink */
-      --muted: #6B5B4E;            /* Warm Brown-Gray */
-      --gold: #C58936;             /* Caramel Gold */
-      --gold-light: #F0C76E;
-      --radius-xl: 32px;
-      --radius-lg: 24px;
-      --radius-md: 16px;
-      --radius-sm: 10px;
+      --night: #0E1730;      /* lapis night: the painted vault of a church at dusk */
+      --lapis: #1F3A6B;      /* lapis lazuli, the blue of manuscript grounds */
+      --gold: #D9A84E;       /* gold leaf */
+      --gold-soft: #E9C987;
+      --cinnabar: #B23A26;   /* the red of rubrics */
+      --vellum: #EFE4CC;     /* parchment */
+      --vellum-dim: #B9B2A2;
+      --line: rgba(217, 168, 78, 0.22);
+
+      --serif: "Spectral", "Noto Serif Ethiopic", Georgia, serif;
+      --geez: "Noto Serif Ethiopic", "Spectral", serif;
+
+      /* Type scale, ratio 1.25 from 18px body */
+      --t-small: 0.875rem;
+      --t-body: 1.125rem;
+      --t-lead: 1.375rem;
+      --t-h3: 1.6rem;
+      --t-h2: clamp(2rem, 4.2vw, 3.1rem);
+      --t-h1: clamp(2.1rem, 4.6vw, 3.6rem);
+
+      --gutter: clamp(20px, 5vw, 72px);
+      --measure: 34rem;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
     body {
-      background-color: var(--bg);
-      color: var(--text);
-      font-family: 'Lexend', 'Noto Sans Ethiopic', -apple-system, BlinkMacSystemFont, sans-serif;
-      line-height: 1.6;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-      background-image: 
-        radial-gradient(var(--border) 1.2px, transparent 1.2px),
-        radial-gradient(var(--border) 1.2px, transparent 1.2px);
-      background-size: 36px 36px;
-      background-position: 0 0, 18px 18px;
-    }
-
-    /* Headings, Display text, Badges & Numbers use OUTFIT */
-    h1, h2, h3, h4, .brand-title, .btn-hero-download, .btn-nav-dl, .release-badge, .walkthrough-title, .phone-badge, .feature-name {
-      font-family: 'Outfit', 'Noto Sans Ethiopic', sans-serif;
-    }
-
-    /* Sacred Cross Lattice Pattern Overlay */
-    .cross-pattern {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 960px;
-      background-image: url("data:image/svg+xml,%3Csvg width='44' height='44' viewBox='0 0 44 44' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M21 15h2v14h-2zM15 21h14v2H15z' fill='%238E4424' fill-opacity='0.045'/%3E%3C/svg%3E");
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* Terracotta Hero Canopy Arch with Symmetrical Elliptical Curve */
-    .crescent-arch {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 640px;
-      background: linear-gradient(180deg, #501F0A 0%, #743216 45%, #8E4424 78%, #A8532D 100%);
-      clip-path: ellipse(80% 100% at 50% 0%);
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    /* Ambient Warm Gold Glow beneath the Arch */
-    .crescent-arch-glow {
-      position: absolute;
-      top: 440px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 780px;
-      height: 260px;
-      background: radial-gradient(ellipse at center, rgba(224, 169, 109, 0.25) 0%, rgba(142, 68, 36, 0.08) 50%, transparent 75%);
-      filter: blur(55px);
-      z-index: 1;
-      pointer-events: none;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 0 24px;
-      position: relative;
-      z-index: 2;
-    }
-
-    /* Navigation */
-    header {
-      padding: 24px 0;
-      position: relative;
-      z-index: 10;
-    }
-
-    .nav-wrap {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      text-decoration: none;
-    }
-
-    .brand-icon-wrap {
-      width: 52px;
-      height: 52px;
-      border-radius: 16px;
-      background: #FFFFFF;
-      padding: 4px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-      border: 2px solid rgba(255, 255, 255, 0.4);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .brand-icon-wrap img {
-      width: 100%;
-      height: 100%;
-      border-radius: 12px;
-    }
-
-    .brand-title {
-      font-size: 24px;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      color: #FFFFFF;
-      line-height: 1.1;
-    }
-
-    .brand-subtitle {
-      font-size: 13px;
-      font-weight: 500;
-      color: #F3ECE1;
-      opacity: 0.9;
-      margin-top: 2px;
-    }
-
-    .nav-actions {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .lang-btn {
-      background: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      color: #FFFFFF;
-      padding: 8px 16px;
-      border-radius: 12px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-      transition: all 0.2s ease;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .lang-btn:hover {
-      background: rgba(255, 255, 255, 0.3);
-    }
-
-    .btn-nav-dl {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: #FFFFFF;
-      color: var(--primary-dark);
-      text-decoration: none;
-      padding: 10px 20px;
-      border-radius: 14px;
-      font-size: 14px;
-      font-weight: 800;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
-      transition: all 0.2s ease;
-    }
-
-    .btn-nav-dl:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    }
-
-    /* Hero Section */
-    .hero {
-      padding: 40px 0 20px;
-      text-align: center;
-    }
-
-    .release-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.18);
-      border: 1.5px solid rgba(255, 255, 255, 0.4);
-      padding: 6px 18px;
-      border-radius: 99px;
-      font-size: 13px;
-      font-weight: 800;
-      color: #FFFFFF;
-      margin-bottom: 24px;
-      backdrop-filter: blur(10px);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-      letter-spacing: 0.2px;
-    }
-
-    .badge-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #34D399;
-      box-shadow: 0 0 10px #34D399;
-    }
-
-    .hero-heading {
-      font-size: 56px;
-      font-weight: 900;
-      line-height: 1.1;
-      letter-spacing: -1.8px;
-      color: #FFFFFF;
-      margin-bottom: 20px;
-      max-width: 900px;
-      margin-left: auto;
-      margin-right: auto;
-    }
-
-    .hero-heading span {
-      color: var(--gold-light);
-    }
-
-    .hero-desc {
-      font-size: 18px;
-      color: #F7EFE9;
-      max-width: 720px;
-      margin: 0 auto 36px;
-      line-height: 1.6;
+      margin: 0;
+      background: var(--night);
+      color: var(--vellum);
+      font-family: var(--serif);
+      font-size: var(--t-body);
       font-weight: 400;
-      opacity: 0.95;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
     }
+    html[lang="am"] body { line-height: 1.85; }
+    img { display: block; max-width: 100%; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 4px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .wrap { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 var(--gutter); }
 
-    /* Hero Action Button */
-    .hero-btn-row {
-      display: flex;
-      justify-content: center;
-      gap: 16px;
-      flex-wrap: wrap;
-      margin-bottom: 54px;
+    /* ---------- Top bar ---------- */
+    .bar {
+      position: fixed; inset: 0 0 auto 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px var(--gutter);
+      transition: background-color .4s ease, border-color .4s ease;
+      border-bottom: 1px solid transparent;
     }
-
-    .btn-hero-download {
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      background: linear-gradient(135deg, #E0A96D 0%, #C57A38 50%, #8E4424 100%);
-      color: #FFFFFF;
-      text-decoration: none;
-      padding: 18px 44px;
-      border-radius: 18px;
-      font-size: 18px;
-      font-weight: 900;
-      box-shadow: 0 14px 38px rgba(142, 68, 36, 0.45);
-      transition: all 0.25s ease;
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      letter-spacing: -0.2px;
+    .bar.is-solid { background: rgba(14, 23, 48, .86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-color: var(--line); }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand img { width: 32px; height: 32px; border-radius: 9px; }
+    .brand span { font-family: var(--geez); font-size: 1.25rem; color: var(--gold-soft); }
+    .bar-actions { display: flex; align-items: center; gap: 8px; }
+    .lang {
+      font: inherit; font-size: var(--t-small); color: var(--vellum);
+      background: none; border: 1px solid var(--line); border-radius: 999px;
+      padding: 6px 14px; cursor: pointer;
     }
-
-    .btn-hero-download:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 18px 48px rgba(142, 68, 36, 0.6);
+    .lang:hover { border-color: var(--gold); }
+    .bar-dl {
+      font-size: var(--t-small); text-decoration: none; color: var(--night);
+      background: var(--gold); border-radius: 999px; padding: 7px 16px; font-weight: 500;
     }
+    .bar-dl:hover { background: var(--gold-soft); }
 
-    .btn-hero-download i {
-      font-size: 24px;
+    /* ---------- Hero ---------- */
+    .hero { position: relative; min-height: 100svh; display: flex; align-items: center; overflow: hidden; isolation: isolate; }
+    .hero canvas#sky { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+    .hero.no-gl {
+      background:
+        radial-gradient(60% 70% at 72% 50%, rgba(217,168,78,.16), transparent 60%),
+        linear-gradient(160deg, var(--lapis), var(--night) 70%);
     }
-
-    /* ==========================================================
-       HERO SHOWCASE: PRECISION 3-PHONE FOCAL TRIO
-       ========================================================== */
-    .hero-mockup-stage {
-      position: relative;
-      margin: 20px auto 90px;
-      display: flex;
-      justify-content: center;
-      align-items: flex-end;
-      gap: 28px;
-      padding: 0 10px;
+    .hero::after {
+      /* keeps text legible where the cross passes behind it on narrow screens */
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background: linear-gradient(90deg, rgba(14,23,48,.78) 0%, rgba(14,23,48,.35) 45%, transparent 70%);
     }
-
-    /* Precision Mobile Chassis */
-    .phone-chassis {
-      width: 290px;
-      aspect-ratio: 9 / 19.5;
-      background: #151312;
-      border-radius: 46px;
-      border: 10px solid #24201D;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18), 0 0 0 2px rgba(230, 220, 205, 0.25);
-      position: relative;
-      overflow: hidden;
-      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-      display: flex;
-      flex-direction: column;
+    .hero-grid {
+      display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+      gap: clamp(24px, 4vw, 64px); align-items: center;
+      padding-top: 96px; padding-bottom: 72px;
     }
-
-    .phone-chassis.featured {
-      width: 320px;
-      transform: translateY(-24px) scale(1.04);
-      border-color: #382D26;
-      box-shadow: 0 36px 85px rgba(142, 68, 36, 0.35), 0 0 0 3px rgba(224, 169, 109, 0.6);
-      z-index: 5;
+    .wordmark {
+      font-family: var(--geez); font-weight: 600;
+      font-size: clamp(5rem, 13vw, 10.5rem); line-height: .9;
+      margin: 0 0 .15em -0.04em;
+      background: linear-gradient(170deg, #F6DFA6 10%, var(--gold) 45%, #8F6420 95%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 6px 30px rgba(217,168,78,.18));
     }
-
-    .phone-chassis.side {
-      opacity: 0.92;
-      transform: translateY(0);
+    .hero h1 {
+      font-weight: 300; font-size: var(--t-h1); line-height: 1.12; letter-spacing: -0.01em;
+      margin: 0 0 22px; max-width: 15ch;
     }
-
-    .phone-chassis:hover {
-      transform: translateY(-30px) scale(1.06);
-      opacity: 1;
-      z-index: 10;
-      box-shadow: 0 40px 95px rgba(142, 68, 36, 0.45);
+    html[lang="am"] .hero h1 { font-family: var(--geez); font-weight: 400; max-width: 17ch; line-height: 1.3; }
+    .hero p.lead { font-size: var(--t-lead); line-height: 1.55; color: var(--vellum-dim); max-width: var(--measure); margin: 0 0 34px; font-weight: 300; }
+    .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 12px;
+      font: inherit; font-size: 1.05rem; font-weight: 500; text-decoration: none;
+      color: var(--night); background: var(--gold);
+      padding: 15px 26px 15px 22px; border-radius: 999px;
+      box-shadow: 0 0 0 1px rgba(255,236,190,.35) inset, 0 12px 40px -10px rgba(217,168,78,.55);
+      transition: transform .2s ease, background-color .2s ease;
     }
+    .btn:hover { background: var(--gold-soft); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn svg { width: 20px; height: 20px; flex: none; }
+    .link-quiet { color: var(--vellum); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 5px; }
+    .link-quiet:hover { text-decoration-color: var(--gold); }
+    .release-meta { margin: 18px 0 0; font-size: var(--t-small); color: var(--vellum-dim); min-height: 1.5em; }
 
-    /* Dynamic Camera Pill */
-    .phone-island {
-      position: absolute;
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 80px;
-      height: 18px;
-      background: #000000;
-      border-radius: 99px;
-      z-index: 20;
+    .phone-stage { position: relative; justify-self: center; perspective: 1400px; }
+    .phone {
+      width: clamp(220px, 24vw, 300px); aspect-ratio: 720 / 1560;
+      border-radius: 38px; padding: 9px;
+      background: linear-gradient(150deg, #2A2F3D, #0A0D16 60%);
+      box-shadow: 0 0 0 1px rgba(217,168,78,.35), 0 40px 90px -30px rgba(0,0,0,.85), 0 0 120px -40px rgba(217,168,78,.35);
+      transform: rotateY(-14deg) rotateX(4deg);
+      transform-style: preserve-3d;
+      transition: transform .6s cubic-bezier(.2,.7,.2,1);
+      opacity: 0; translate: 0 24px;
     }
-
-    /* Uniform Screen Fit (Zero Padding Distortion) */
-    .phone-screen {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top center;
-      display: block;
-      background: #1B1918;
+    .is-ready .phone { opacity: 1; translate: 0 0; transition: transform .6s cubic-bezier(.2,.7,.2,1), opacity 1.2s ease 1.4s, translate 1.2s cubic-bezier(.2,.7,.2,1) 1.4s; }
+    .phone img { width: 100%; height: 100%; object-fit: cover; border-radius: 30px; }
+    .phone::after {
+      content: ""; position: absolute; inset: 9px; border-radius: 30px; pointer-events: none;
+      background: linear-gradient(115deg, transparent 35%, rgba(255,240,210,.10) 48%, transparent 60%);
     }
+    .hero-text > * { opacity: 0; translate: 0 14px; }
+    .is-ready .hero-text > * { opacity: 1; translate: 0 0; transition: opacity 1s ease, translate 1s cubic-bezier(.2,.7,.2,1); }
+    .is-ready .hero-text > :nth-child(1) { transition-delay: .5s; }
+    .is-ready .hero-text > :nth-child(2) { transition-delay: .8s; }
+    .is-ready .hero-text > :nth-child(3) { transition-delay: 1s; }
+    .is-ready .hero-text > :nth-child(4) { transition-delay: 1.2s; }
+    .is-ready .hero-text > :nth-child(5) { transition-delay: 1.3s; }
 
-    .phone-badge {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      padding: 16px 14px 14px;
-      background: linear-gradient(180deg, transparent 0%, rgba(18, 16, 15, 0.95) 90%);
-      color: #FFFFFF;
-      font-size: 13px;
-      font-weight: 800;
-      text-align: center;
-      letter-spacing: 0.3px;
-      z-index: 15;
+    /* ---------- Sections ---------- */
+    section.band { padding: clamp(88px, 12vw, 160px) 0; position: relative; }
+    .band h2 { font-weight: 300; font-size: var(--t-h2); line-height: 1.1; letter-spacing: -0.012em; margin: 0 0 20px; max-width: 18ch; }
+    html[lang="am"] .band h2 { font-family: var(--geez); font-weight: 400; line-height: 1.3; }
+    .band p.intro { color: var(--vellum-dim); max-width: var(--measure); margin: 0; font-weight: 300; font-size: var(--t-lead); line-height: 1.55; }
+
+    /* Hours */
+    .hours { background: linear-gradient(180deg, var(--night), #101C3A 40%, var(--night)); }
+    .hours-canvas-wrap { position: relative; margin: 56px 0 8px; }
+    #hours-canvas { width: 100%; height: clamp(200px, 26vw, 300px); display: block; }
+    .hours-list {
+      list-style: none; margin: 0; padding: 0;
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0;
+      border-top: 1px solid var(--line);
     }
+    .hours-list li { padding: 18px 12px 0 0; }
+    .hours-list .num { font-family: var(--geez); color: var(--gold); font-size: 1.35rem; line-height: 1; display: block; margin-bottom: 10px; }
+    .hours-list .name { display: block; font-family: var(--geez); font-size: 1.05rem; line-height: 1.35; }
+    .hours-list .en { display: block; font-size: var(--t-small); color: var(--vellum-dim); line-height: 1.4; margin-top: 4px; }
+    .hours-list li.is-now .num, .hours-list li.is-now .name { color: var(--gold-soft); }
+    .hours-list li.is-now .en::after { content: attr(data-now); display: block; color: var(--cinnabar); filter: brightness(1.5); margin-top: 2px; }
 
-    /* ==========================================================
-       SCROLL-REVEAL & MODERN ANIMATIONS
-       ========================================================== */
-    .reveal {
-      opacity: 0;
-      transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
-      will-change: transform, opacity;
+    /* Features */
+    .feature {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: clamp(32px, 7vw, 120px); align-items: center;
+      padding: clamp(48px, 7vw, 96px) 0;
     }
-
-    .reveal.reveal-left {
-      transform: translateX(-60px);
+    .feature + .feature { border-top: 1px solid var(--line); }
+    .feature:nth-child(even) .feature-shot { order: 2; }
+    .feature h3 { font-weight: 400; font-size: var(--t-h3); line-height: 1.2; margin: 0 0 14px; }
+    html[lang="am"] .feature h3 { font-family: var(--geez); }
+    .feature p { color: var(--vellum-dim); max-width: var(--measure); margin: 0 0 14px; font-weight: 300; }
+    .feature ul { margin: 18px 0 0; padding: 0; list-style: none; max-width: var(--measure); }
+    .feature li { padding: 9px 0 9px 26px; position: relative; border-top: 1px solid rgba(217,168,78,.12); font-size: 1rem; }
+    .feature li::before {
+      content: ""; position: absolute; left: 4px; top: 1.05em; width: 9px; height: 9px;
+      background:
+        linear-gradient(var(--gold), var(--gold)) center / 2px 9px no-repeat,
+        linear-gradient(var(--gold), var(--gold)) center / 9px 2px no-repeat;
     }
+    .feature-shot { justify-self: center; }
+    .feature-shot .phone { opacity: 1; translate: none; transform: none; width: clamp(210px, 22vw, 270px); }
+    .shot-pair { display: flex; gap: 18px; align-items: flex-start; }
+    .shot-pair .phone:last-child { margin-top: 56px; }
 
-    .reveal.reveal-right {
-      transform: translateX(60px);
+    /* Bahire Hasab */
+    .hasab { background: radial-gradient(70% 60% at 50% 40%, #182C57 0%, var(--night) 70%); }
+    .hasab-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: end; }
+    .hasab-stat { font-size: var(--t-small); color: var(--vellum-dim); justify-self: end; text-align: right; }
+    .hasab-stat strong { display: block; font-weight: 300; font-size: clamp(2.4rem, 5vw, 3.6rem); line-height: 1; color: var(--gold-soft); margin-bottom: 6px; }
+    .plot-wrap { position: relative; margin-top: 56px; }
+    #hasab-canvas { width: 100%; height: clamp(260px, 34vw, 400px); display: block; touch-action: pan-y; }
+    .plot-tip {
+      position: absolute; pointer-events: none; transform: translate(-50%, calc(-100% - 14px));
+      background: var(--vellum); color: var(--night); font-size: var(--t-small); line-height: 1.35;
+      padding: 8px 12px; border-radius: 8px; white-space: nowrap; opacity: 0; transition: opacity .15s ease;
     }
+    .plot-tip.on { opacity: 1; }
+    .plot-tip b { font-weight: 600; }
 
-    .reveal.reveal-up {
-      transform: translateY(45px);
+    /* Download */
+    .download { border-top: 1px solid var(--line); }
+    .dl-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: clamp(40px, 7vw, 110px); align-items: start; }
+    .steps { list-style: none; counter-reset: step; margin: 36px 0 34px; padding: 0; max-width: var(--measure); }
+    .steps li { counter-increment: step; position: relative; padding: 0 0 18px 48px; }
+    .steps li::before {
+      content: counter(step); position: absolute; left: 0; top: -2px;
+      width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--gold);
+      display: grid; place-items: center; color: var(--gold); font-size: .95rem;
     }
-
-    .reveal.reveal-scale {
-      transform: scale(0.92);
+    .dl-alt { font-size: var(--t-small); color: var(--vellum-dim); margin: 22px 0 0; max-width: var(--measure); }
+    .qr-block { justify-self: end; text-align: center; }
+    .qr-frame {
+      padding: 16px; background: var(--vellum); border-radius: 18px; display: inline-block;
+      box-shadow: 0 0 0 1px rgba(217,168,78,.6), 0 30px 60px -30px rgba(0,0,0,.8);
     }
+    .qr-frame img { width: 184px; height: 184px; image-rendering: pixelated; }
+    .qr-block p { font-size: var(--t-small); color: var(--vellum-dim); margin: 14px 0 0; }
 
-    .reveal.is-revealed {
-      opacity: 1;
-      transform: translate(0, 0) scale(1);
+    footer { padding: 40px 0 56px; border-top: 1px solid var(--line); font-size: var(--t-small); color: var(--vellum-dim); }
+    .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
+    .foot a { color: var(--vellum); text-underline-offset: 4px; text-decoration-color: var(--line); }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; padding-top: 104px; }
+      .hero::after { background: linear-gradient(180deg, rgba(14,23,48,0) 0%, rgba(14,23,48,.55) 34%, rgba(14,23,48,.88) 60%); }
+      .hero-grid { padding-top: 34svh; }
+      .phone-stage { display: none; }
+      .feature, .hasab-head, .dl-grid { grid-template-columns: 1fr; }
+      .feature:nth-child(even) .feature-shot { order: 0; }
+      .hasab-stat { justify-self: start; text-align: left; }
+      .qr-block { justify-self: start; text-align: left; }
+      .hours-list { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 8px; }
     }
-
-    .delay-1 { transition-delay: 0.08s; }
-    .delay-2 { transition-delay: 0.16s; }
-    .delay-3 { transition-delay: 0.24s; }
-    .delay-4 { transition-delay: 0.32s; }
-    .delay-5 { transition-delay: 0.40s; }
-    .delay-6 { transition-delay: 0.48s; }
-
-    /* ==========================================================
-       DEEP FEATURE WALKTHROUGHS (Uniform 2-Column Grid)
-       ========================================================== */
-    .walkthrough-section {
-      padding: 20px 0 60px;
+    @media (max-width: 520px) {
+      .hours-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bar-dl { display: none; }
+      .shot-pair .phone:last-child { display: none; }
     }
-
-    .walkthrough-card {
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius-xl);
-      padding: 56px 64px;
-      margin-bottom: 56px;
-      display: grid;
-      grid-template-columns: 1.2fr 0.8fr;
-      gap: 60px;
-      align-items: center;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.03);
-      position: relative;
-      overflow: hidden;
-      transition: border-color 0.4s ease, box-shadow 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .walkthrough-card::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: linear-gradient(90deg, transparent 0%, var(--primary-light) 40%, var(--gold) 70%, transparent 100%);
-      opacity: 0;
-      transition: opacity 0.4s ease;
-    }
-
-    .walkthrough-card:hover {
-      border-color: var(--border-accent);
-      box-shadow: 0 24px 60px rgba(142, 68, 36, 0.12);
-      transform: translateY(-4px);
-    }
-
-    .walkthrough-card:hover::before {
-      opacity: 1;
-    }
-
-    .walkthrough-card.reverse {
-      grid-template-columns: 0.8fr 1.2fr;
-    }
-
-    .walkthrough-card.reverse .walkthrough-phone-col {
-      order: 1;
-    }
-
-    .walkthrough-card.reverse .walkthrough-content-col {
-      order: 2;
-    }
-
-    .walkthrough-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--primary-container);
-      color: var(--primary);
-      padding: 6px 16px;
-      border-radius: 99px;
-      font-size: 12px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      border: 1px solid var(--primary);
-      font-family: 'Outfit', sans-serif;
-      margin-bottom: 14px;
-      box-shadow: 0 2px 8px rgba(142, 68, 36, 0.08);
-    }
-
-    .walkthrough-title {
-      font-size: 34px;
-      font-weight: 900;
-      color: var(--text);
-      letter-spacing: -0.6px;
-      line-height: 1.2;
-      margin-bottom: 16px;
-    }
-
-    .walkthrough-desc {
-      font-size: 16px;
-      color: var(--muted);
-      line-height: 1.68;
-      margin-bottom: 24px;
-    }
-
-    .walkthrough-checklist {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .walkthrough-checklist li {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-      font-size: 15px;
-      font-weight: 500;
-      color: var(--text);
-      line-height: 1.5;
-    }
-
-    .walkthrough-checklist li .check-icon {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: rgba(142, 68, 36, 0.12);
-      color: var(--primary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-      flex-shrink: 0;
-      margin-top: 1px;
-      transition: all 0.3s ease;
-    }
-
-    .walkthrough-card:hover .walkthrough-checklist li .check-icon {
-      background: var(--primary);
-      color: #FFFFFF;
-      transform: scale(1.08);
-      box-shadow: 0 4px 12px rgba(142, 68, 36, 0.25);
-    }
-
-    .walkthrough-phone-col {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      position: relative;
-      perspective: 1200px;
-    }
-
-    .phone-ambient-orb {
-      position: absolute;
-      width: 280px;
-      height: 420px;
-      background: radial-gradient(circle at center, rgba(197, 137, 54, 0.25) 0%, rgba(142, 68, 36, 0.08) 55%, transparent 75%);
-      filter: blur(48px);
-      border-radius: 50%;
-      z-index: 1;
-      pointer-events: none;
-      transition: transform 0.5s ease, opacity 0.5s ease;
-    }
-
-    .walkthrough-card:hover .phone-ambient-orb {
-      transform: scale(1.15);
-      background: radial-gradient(circle at center, rgba(197, 137, 54, 0.35) 0%, rgba(142, 68, 36, 0.14) 55%, transparent 75%);
-    }
-
-    .walkthrough-phone-frame {
-      width: 286px;
-      aspect-ratio: 9 / 19.5;
-      background: #151312;
-      border-radius: 46px;
-      border: 9px solid #24201D;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.08);
-      position: relative;
-      overflow: hidden;
-      z-index: 2;
-      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.5s ease;
-    }
-
-    .walkthrough-card:hover .walkthrough-phone-frame {
-      transform: translateY(-8px) scale(1.025);
-      box-shadow: 0 32px 75px rgba(142, 68, 36, 0.28), 0 0 0 2px rgba(224, 169, 109, 0.4);
-    }
-
-    .phone-screen-caption {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      padding: 16px 12px 14px;
-      background: linear-gradient(180deg, transparent 0%, rgba(18, 16, 15, 0.88) 35%, rgba(18, 16, 15, 0.98) 100%);
-      backdrop-filter: blur(8px);
-      color: #FFFFFF;
-      font-size: 13px;
-      font-weight: 800;
-      text-align: center;
-      letter-spacing: 0.35px;
-      font-family: 'Outfit', sans-serif;
-      z-index: 15;
-      border-top: 1px solid rgba(224, 169, 109, 0.22);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .phone-screen-caption i {
-      color: var(--gold);
-      font-size: 15px;
-    }
-
-    /* ==========================================================
-       6 PILLARS FEATURES GRID
-       ========================================================== */
-    .section-header {
-      text-align: center;
-      margin-bottom: 48px;
-    }
-
-    .section-title {
-      font-size: 36px;
-      font-weight: 900;
-      letter-spacing: -0.8px;
-      color: var(--text);
-      margin-bottom: 10px;
-    }
-
-    .section-subtitle {
-      font-size: 16px;
-      color: var(--muted);
-      max-width: 600px;
-      margin: 0 auto;
-      line-height: 1.6;
-    }
-
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 26px;
-      margin-bottom: 80px;
-    }
-
-    .feature-card {
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 36px 30px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .feature-card::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: linear-gradient(90deg, var(--primary), var(--gold));
-      opacity: 0;
-      transition: opacity 0.35s ease;
-    }
-
-    .feature-card:hover {
-      transform: translateY(-6px);
-      border-color: var(--border-accent);
-      box-shadow: 0 18px 40px rgba(142, 68, 36, 0.12);
-    }
-
-    .feature-card:hover::after {
-      opacity: 1;
-    }
-
-    .feature-icon-box {
-      width: 58px;
-      height: 58px;
-      border-radius: 18px;
-      background: linear-gradient(135deg, rgba(142, 68, 36, 0.12) 0%, rgba(197, 137, 54, 0.16) 100%);
-      border: 1.5px solid rgba(142, 68, 36, 0.25);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 28px;
-      color: var(--primary);
-      transition: all 0.35s ease;
-    }
-
-    .feature-card:hover .feature-icon-box {
-      background: var(--primary);
-      color: #FFFFFF;
-      transform: scale(1.08) rotate(3deg);
-      box-shadow: 0 8px 20px rgba(142, 68, 36, 0.3);
-    }
-
-    .feature-name {
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--text);
-      letter-spacing: -0.3px;
-    }
-
-    .feature-text {
-      font-size: 14px;
-      color: var(--muted);
-      line-height: 1.6;
-    }
-
-    /* ==========================================================
-       DOWNLOAD & AUTO-SYNCED QR CARD
-       ========================================================== */
-    .download-card {
-      background: linear-gradient(135deg, var(--surface) 0%, var(--surface-container) 100%);
-      border: 2px solid var(--border);
-      border-radius: 36px;
-      padding: 56px 64px;
-      margin-bottom: 90px;
-      display: grid;
-      grid-template-columns: 1.2fr 0.8fr;
-      gap: 48px;
-      align-items: center;
-      box-shadow: 0 18px 50px rgba(142, 68, 36, 0.09);
-      text-align: left;
-    }
-
-    .qr-box {
-      background: #FFFFFF;
-      border: 2px solid var(--border);
-      border-radius: 28px;
-      padding: 28px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.07);
-    }
-
-    .qr-box img {
-      width: 170px;
-      height: 170px;
-      border-radius: 14px;
-      display: block;
-    }
-
-    /* Footer */
-    footer {
-      border-top: 1.5px solid var(--border);
-      padding: 48px 0 64px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 14px;
-      background: var(--surface-container);
-    }
-
-    .footer-links {
-      display: flex;
-      justify-content: center;
-      gap: 28px;
-      margin-bottom: 18px;
-    }
-
-    .footer-links a {
-      color: var(--primary);
-      text-decoration: none;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .footer-links a:hover {
-      text-decoration: underline;
-    }
-
-    @media (max-width: 1040px) {
-      .hero-heading { font-size: 42px; }
-      .hero-mockup-stage { flex-direction: column; align-items: center; gap: 40px; }
-      .phone-chassis.featured { transform: none; width: 290px; }
-      .phone-chassis.side { display: none; }
-      .walkthrough-card, .walkthrough-card.reverse { grid-template-columns: 1fr; padding: 36px 28px; gap: 36px; }
-      .walkthrough-card.reverse .walkthrough-phone-col { order: 2; }
-      .walkthrough-card.reverse .walkthrough-content-col { order: 1; }
-      .reveal.reveal-left, .reveal.reveal-right { transform: translateY(28px); }
-      .features-grid { grid-template-columns: 1fr; }
-      .download-card { grid-template-columns: 1fr; padding: 36px 28px; }
-      .crescent-arch { height: 560px; clip-path: ellipse(110% 100% at 50% 0%); }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .hero-text > *, .phone, .is-ready .hero-text > *, .is-ready .phone { opacity: 1 !important; translate: none !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
+  <a class="sr-only" href="#download">Skip to download</a>
 
-  <div class="cross-pattern"></div>
-  <div class="crescent-arch"></div>
-  <div class="crescent-arch-glow"></div>
-
-  <!-- Header -->
-  <header>
-    <div class="container nav-wrap">
-      <a href="#" class="brand">
-        <div class="brand-icon-wrap">
-          <img src="assets/icon.png" alt="Elet Icon" />
-        </div>
-        <div>
-          <div class="brand-title">Elet • ዕለት</div>
-          <div class="brand-subtitle" id="brand-sub">Orthodox Companion</div>
-        </div>
-      </a>
-
-      <div class="nav-actions">
-        <button class="lang-btn" id="lang-btn" onclick="toggleLanguage()">
-          <i class="ph-bold ph-translate"></i>
-          <span>አማርኛ</span>
-        </button>
-        <a id="nav-download-btn" href="https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release.apk" class="btn-nav-dl">
-          <i class="ph-bold ph-download-simple"></i>
-          <span id="nav-btn-text">Download Latest APK</span>
-        </a>
-      </div>
+  <header class="bar" id="bar">
+    <a class="brand" href="#top" aria-label="Elet home">
+      <img src="assets/icon.png" alt="" width="32" height="32" />
+      <span>ዕለት</span>
+    </a>
+    <div class="bar-actions">
+      <button class="lang" id="lang-toggle" type="button" aria-label="Switch language">አማርኛ</button>
+      <a class="bar-dl dl-link" href="https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release.apk" data-i18n="barDownload">Download</a>
     </div>
   </header>
 
-  <!-- Main Hero -->
-  <main class="container">
-    <section class="hero">
-      <div class="release-badge">
-        <div class="badge-dot"></div>
-        <span id="live-version-badge">Elet • Latest Official Release</span>
-      </div>
-
-      <h1 class="hero-heading" id="hero-heading">
-        The Complete <span>Orthodox Tewahedo</span> Spiritual Companion
-      </h1>
-
-      <p class="hero-desc" id="hero-desc">
-        81-Canon Biblical Scriptures, 24-Year Bahire Hasab Liturgical Calendar (2018–2041), 3D Roller Exact Prayer Alarms, Fasting & Penance Tracker — 100% Offline & Private.
-      </p>
-
-      <!-- CTA Button -->
-      <div class="hero-btn-row">
-        <a id="main-download-btn" href="https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release.apk" class="btn-hero-download">
-          <i class="ph-bold ph-download-simple"></i>
-          <span id="hero-btn-text">Download Latest Release APK</span>
-        </a>
-      </div>
-
-      <!-- SHOWSTOPPER HERO 3-PHONE FOCAL TRIO -->
-      <div class="hero-mockup-stage">
-        <!-- Left Side Phone: Bahire Hasab Calendar -->
-        <div class="phone-chassis side">
-          <div class="phone-island"></div>
-          <img class="phone-screen" src="assets/screenshots/screen-calendar.jpg" alt="Bahire Hasab Calendar" />
-          <div class="phone-badge">የባሕረ ሐሳብ ቀን መቁጠሪያ</div>
-        </div>
-
-        <!-- Center Hero Phone: Today Liturgical Dashboard -->
-        <div class="phone-chassis featured">
-          <div class="phone-island"></div>
-          <img class="phone-screen" src="assets/screenshots/screen-today.jpg" alt="Today Screen Liturgy & Tabot" />
-          <div class="phone-badge">ዛሬ • የዕለቱ ምንባብና ጾም</div>
-        </div>
-
-        <!-- Right Side Phone: Spiritual Practice Heatmap -->
-        <div class="phone-chassis side">
-          <div class="phone-island"></div>
-          <img class="phone-screen" src="assets/screenshots/screen-practice.jpg" alt="Practice Rhythm & Heatmap" />
-          <div class="phone-badge">የመንፈሳዊ ተጋድሎ ሪትም</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- DETAILED FEATURE WALKTHROUGHS -->
-    <section class="walkthrough-section">
-      <!-- Walkthrough 1: 24-Year Bahire Hasab Calendar -->
-      <div class="walkthrough-card">
-        <div class="walkthrough-content-col reveal reveal-left">
-          <div class="walkthrough-pill" id="wt1-pill">Liturgical Math Integrity</div>
-          <h2 class="walkthrough-title" id="wt1-title">24-Year Bahire Hasab (2018–2041)</h2>
-          <p class="walkthrough-desc" id="wt1-desc">
-            Exact Julian & Ethiopian calendar formulas calculated entirely on-device with zero internet dependency. Accurately determines all movable fasts (Nenewe, Abiy Tsom, Debre Zeit, Hosanna, Siklet, Tensae, Rikbe Kahnat, Erget, Paraklitos, Tsome Hawaryat, Tsome Dihnet) and 30 monthly tabot commemorations.
-          </p>
-          <ul class="walkthrough-checklist">
-            <li><div class="check-icon"><i class="ph-bold ph-check"></i></div> <span id="wt1-c1">Verified against YEBEALAT_MAWECHA_2018_2041 canonical benchmarks</span></li>
-            <li><div class="check-icon"><i class="ph-bold ph-check"></i></div> <span id="wt1-c2">330+ automated unit tests guaranteeing calendar precision</span></li>
-            <li><div class="check-icon"><i class="ph-bold ph-check"></i></div> <span id="wt1-c3">Automatic leap year and Pagume 5/6 day alignment</span></li>
-          </ul>
-        </div>
-        <div class="walkthrough-phone-col reveal reveal-right">
-          <div class="phone-ambient-orb"></div>
-          <div class="walkthrough-phone-frame">
-            <div class="phone-island"></div>
-            <img class="phone-screen" src="assets/screenshots/screen-calendar.jpg" alt="Bahire Hasab Calendar Screen" />
-            <div class="phone-screen-caption" id="wt1-cap"><i class="ph-bold ph-calendar-blank"></i><span class="cap-text">Bahire Hasab Calendar Screen</span></div>
+  <main id="top">
+    <!-- Hero: the processional cross drawn in gold thread (WebGL) -->
+    <section class="hero" id="hero">
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <div class="wrap hero-grid">
+        <div class="hero-text">
+          <p class="wordmark" aria-hidden="true">ዕለት</p>
+          <h1 data-i18n="heroTitle">Keep the hours of the Church, wherever the day takes you.</h1>
+          <p class="lead" data-i18n="heroLead">Elet is an Ethiopian Orthodox Tewahedo companion for Android: the seven prayer hours, the Bahire Hasab calendar, fasting, scripture and a private journal. It works offline and needs no account.</p>
+          <div class="cta-row">
+            <a class="btn dl-link" href="https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release.apk">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+              <span data-i18n="heroButton">Download for Android</span>
+            </a>
+            <a class="link-quiet" id="notes-link" href="https://github.com/Joelorbit/Elet/releases/latest" data-i18n="heroNotes">See what's new</a>
           </div>
+          <p class="release-meta" id="release-meta" aria-live="polite"></p>
         </div>
-      </div>
-
-      <!-- Walkthrough 2: Practice Rhythm & 52-Week Heatmap -->
-      <div class="walkthrough-card reverse">
-        <div class="walkthrough-content-col reveal reveal-right">
-          <div class="walkthrough-pill" id="wt2-pill">Devotional Discipline</div>
-          <h2 class="walkthrough-title" id="wt2-title">Spiritual Practice & 52-Week Heatmap</h2>
-          <p class="walkthrough-desc" id="wt2-desc">
-            Track daily canonical prayer hours (Seven Prayer Hours ሰዓታት), custom fasting vows, penance dates given by your spiritual father (Yenesha Abat), and scripture reading plans with an interactive 7-Day, 30-Day, and 52-Week devotion heatmap matrix.
-          </p>
-          <ul class="walkthrough-checklist">
-            <li><div class="check-icon"><i class="ph-bold ph-check"></i></div> <span id="wt2-c1">7 Canonical prayer hour tracking and streak counters</span></li>
-            <li><div class="check-icon"><i class="ph-bold ph-check"></i></div> <span id="wt2-c2">Fasting calendar, abstinence rules, and fasting break countdown</span></li>
-            <li><div class="check-icon"><i class="ph-bold ph-check"></i></div> <span id="wt2-c3">81-Canon daily scripture verse reading plans</span></li>
-          </ul>
-        </div>
-        <div class="walkthrough-phone-col reveal reveal-left">
-          <div class="phone-ambient-orb"></div>
-          <div class="walkthrough-phone-frame">
-            <div class="phone-island"></div>
-            <img class="phone-screen" src="assets/screenshots/screen-practice.jpg" alt="Practice Rhythm Screen" />
-            <div class="phone-screen-caption" id="wt2-cap"><i class="ph-bold ph-chart-polar"></i><span class="cap-text">Practice Rhythm Screen</span></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Walkthrough 3: Daily Liturgy & Live Countdowns -->
-      <div class="walkthrough-card">
-        <div class="walkthrough-content-col reveal reveal-left">
-          <div class="walkthrough-pill" id="wt3-pill">Daily Ecclesiastical Rhythm</div>
-          <h2 class="walkthrough-title" id="wt3-title">Daily Holy Scripture & Fast Countdown</h2>
-          <p class="walkthrough-desc" id="wt3-desc">
-            An instant daily spiritual overview displaying today's Ethiopian liturgical date, the day's Tabot saint commemoration, live countdown until fasting break time (e.g. 3:00 PM), daily holy scripture readings, and canonical prayer progress.
-          </p>
-          <ul class="walkthrough-checklist">
-            <li><div class="check-icon"><i class="ph-bold ph-check"></i></div> <span id="wt3-c1">Daily Tabot commemorations with saint explanations</span></li>
-            <li><div class="check-icon"><i class="ph-bold ph-check"></i></div> <span id="wt3-c2">Dynamic fasting break countdown arithmetic</span></li>
-            <li><div class="check-icon"><i class="ph-bold ph-check"></i></div> <span id="wt3-c3">Daily Holy Scripture verse from 81-Canon bible</span></li>
-          </ul>
-        </div>
-        <div class="walkthrough-phone-col reveal reveal-right">
-          <div class="phone-ambient-orb"></div>
-          <div class="walkthrough-phone-frame">
-            <div class="phone-island"></div>
-            <img class="phone-screen" src="assets/screenshots/screen-today.jpg" alt="Today Screen View" />
-            <div class="phone-screen-caption" id="wt3-cap"><i class="ph-bold ph-clock"></i><span class="cap-text">Today Screen View</span></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Walkthrough 4: Biometrics & Confession Journal -->
-      <div class="walkthrough-card reverse">
-        <div class="walkthrough-content-col reveal reveal-right">
-          <div class="walkthrough-pill" id="wt4-pill">Zero-Knowledge Privacy</div>
-          <h2 class="walkthrough-title" id="wt4-title">Biometric App Lock & Spiritual Journal</h2>
-          <p class="walkthrough-desc" id="wt4-desc">
-            Hardware FaceID and Fingerprint biometric security protecting your confidential spiritual reflections and confession prep notes with local device encryption.
-          </p>
-          <ul class="walkthrough-checklist">
-            <li><div class="check-icon"><i class="ph-bold ph-check"></i></div> <span id="wt4-c1">Lock entire app or protect private confession notes only</span></li>
-            <li><div class="check-icon"><i class="ph-bold ph-check"></i></div> <span id="wt4-c2">100% offline-first storage — zero tracking, zero cloud accounts</span></li>
-            <li><div class="check-icon"><i class="ph-bold ph-check"></i></div> <span id="wt4-c3">In-app update downloader and diagnostic center</span></li>
-          </ul>
-        </div>
-        <div class="walkthrough-phone-col reveal reveal-left">
-          <div class="phone-ambient-orb"></div>
-          <div class="walkthrough-phone-frame">
-            <div class="phone-island"></div>
-            <img class="phone-screen" src="assets/screenshots/screen-privacy.jpg" alt="Biometric Privacy View" />
-            <div class="phone-screen-caption" id="wt4-cap"><i class="ph-bold ph-shield-check"></i><span class="cap-text">Biometric Privacy View</span></div>
+        <div class="phone-stage">
+          <div class="phone" id="hero-phone">
+            <img src="assets/screenshots/screen-today.jpg" width="720" height="1560" alt="Elet's Today screen: the Ethiopian date, the saint of the day, a fasting countdown and the verse of the day." />
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 6 PILLARS FEATURES GRID -->
-    <section style="padding: 20px 0 60px;">
-      <div class="section-header">
-        <h2 class="section-title" id="feat-heading">Engineered for Spiritual Devotion</h2>
-        <p class="section-subtitle" id="feat-sub">Every calculation, scripture, and chime crafted to ecclesiastical precision.</p>
+    <!-- The seven hours -->
+    <section class="band hours" aria-labelledby="hours-title">
+      <div class="wrap">
+        <h2 id="hours-title" data-i18n="hoursTitle">Seven hours, one day.</h2>
+        <p class="intro" data-i18n="hoursIntro">The Church prays from morning into the night. Elet rings at each hour, even when the app is closed or the phone has restarted, and opens the prayer on your lock screen.</p>
+        <div class="hours-canvas-wrap">
+          <canvas id="hours-canvas" aria-hidden="true"></canvas>
+        </div>
+        <ol class="hours-list" id="hours-list"></ol>
       </div>
+    </section>
 
-      <div class="features-grid">
-        <div class="feature-card reveal reveal-up delay-1">
-          <div class="feature-icon-box">
-            <i class="ph-fill ph-book-open"></i>
-          </div>
-          <div class="feature-name" id="feat-1-title">81-Canon Scriptures</div>
-          <div class="feature-text" id="feat-1-desc">Complete Ethiopian Orthodox canon including Henok, Jubilees, Meqabyan, and Sinodos with fast offline search.</div>
-        </div>
+    <!-- What it does -->
+    <section class="band" aria-labelledby="features-title">
+      <div class="wrap">
+        <h2 id="features-title" data-i18n="featuresTitle">Made for the way you already pray.</h2>
 
-        <div class="feature-card reveal reveal-up delay-2">
-          <div class="feature-icon-box">
-            <i class="ph-fill ph-calendar-dots"></i>
-          </div>
-          <div class="feature-name" id="feat-2-title">24-Year Bahire Hasab</div>
-          <div class="feature-text" id="feat-2-desc">330+ unit-tested calendar algorithms verifying movable fasts and 30 monthly saint tabot observances from 2018 to 2041.</div>
-        </div>
+        <div class="features">
+          <article class="feature">
+            <div class="feature-shot">
+              <div class="phone"><img loading="lazy" src="assets/screenshots/screen-practice.jpg" width="720" height="1560" alt="Practice screen with the seven prayer hours, a streak and a heatmap of kept days." /></div>
+            </div>
+            <div>
+              <h3 data-i18n="f1Title">An alarm that keeps the hour</h3>
+              <p data-i18n="f1Body">Set a time for each prayer and the days it repeats. When the hour comes, Elet rings and shows the prayer over the lock screen, like a clock alarm.</p>
+              <ul>
+                <li data-i18n="f1a">Rings with the app closed, swiped away or after a restart</li>
+                <li data-i18n="f1b">Snooze or begin the prayer straight from the alarm</li>
+                <li data-i18n="f1c">A checklist in Settings fixes battery and permission blocks</li>
+              </ul>
+            </div>
+          </article>
 
-        <div class="feature-card reveal reveal-up delay-3">
-          <div class="feature-icon-box">
-            <i class="ph-fill ph-bell-ringing"></i>
-          </div>
-          <div class="feature-name" id="feat-3-title">Exact Android Alarms</div>
-          <div class="feature-text" id="feat-3-desc">Android Exact Alarm Manager + Notification Channels ensuring prayer reminders wake you even in deep Doze mode.</div>
-        </div>
+          <article class="feature">
+            <div class="feature-shot">
+              <div class="phone"><img loading="lazy" src="assets/screenshots/screen-calendar.jpg" width="720" height="1560" alt="Calendar screen for Nehasse 2018 E.C. with the observance of the selected day." /></div>
+            </div>
+            <div>
+              <h3 data-i18n="f2Title">The calendar of the Church</h3>
+              <p data-i18n="f2Body">Every day in the Ethiopian calendar with its saint, its tabot and whether it is a fasting day, in Amharic or English.</p>
+              <ul>
+                <li data-i18n="f2a">Feasts and fasts from 2018 to 2041 E.C.</li>
+                <li data-i18n="f2b">Progress through each fast season, such as Great Lent day 12 of 55</li>
+                <li data-i18n="f2c">A countdown to the hour you break the fast</li>
+              </ul>
+            </div>
+          </article>
 
-        <div class="feature-card reveal reveal-up delay-4">
-          <div class="feature-icon-box">
-            <i class="ph-fill ph-plant"></i>
-          </div>
-          <div class="feature-name" id="feat-4-title">Custom Fasting Engine</div>
-          <div class="feature-text" id="feat-4-desc">Track personal fasting vows, penance fasts assigned by your spiritual father, and daily devotional streaks.</div>
-        </div>
+          <article class="feature">
+            <div class="feature-shot">
+              <div class="phone"><img loading="lazy" src="assets/screenshots/screen-today.jpg" width="720" height="1560" alt="Today screen with the daily tabot and a daily scripture card." /></div>
+            </div>
+            <div>
+              <h3 data-i18n="f3Title">Today, on your home screen</h3>
+              <p data-i18n="f3Body">The Today screen and the home-screen widget show the date, the feast, the next prayer hour with a live countdown and the verse of the day.</p>
+              <ul>
+                <li data-i18n="f3a">Scripture from the 81-book canon, offline</li>
+                <li data-i18n="f3b">Reading plans and a record of the days you kept</li>
+                <li data-i18n="f3c">A Sunday reminder to pray for the people on your list</li>
+              </ul>
+            </div>
+          </article>
 
-        <div class="feature-card reveal reveal-up delay-5">
-          <div class="feature-icon-box">
-            <i class="ph-fill ph-fingerprint"></i>
-          </div>
-          <div class="feature-name" id="feat-5-title">Biometric Privacy</div>
-          <div class="feature-text" id="feat-5-desc">Hardware FaceID / Fingerprint lock protecting your private spiritual journals and confession notes with local encryption.</div>
-        </div>
-
-        <div class="feature-card reveal reveal-up delay-6">
-          <div class="feature-icon-box">
-            <i class="ph-fill ph-shield-check"></i>
-          </div>
-          <div class="feature-name" id="feat-6-title">100% Offline-First</div>
-          <div class="feature-text" id="feat-6-desc">Zero tracking, zero analytics, zero cloud account dependency. Your spiritual life stays strictly on your phone.</div>
+          <article class="feature">
+            <div class="feature-shot shot-pair">
+              <div class="phone"><img loading="lazy" src="assets/screenshots/screen-privacy.jpg" width="720" height="1560" alt="Data and privacy settings with the biometric app lock." /></div>
+              <div class="phone"><img loading="lazy" src="assets/screenshots/screen-notes.jpg" width="720" height="1560" alt="Spiritual journal with private notes." /></div>
+            </div>
+            <div>
+              <h3 data-i18n="f4Title">Private by design</h3>
+              <p data-i18n="f4Body">Your journal and confession preparation stay on your phone. Nothing is uploaded, and there is no account to create.</p>
+              <ul>
+                <li data-i18n="f4a">Lock with fingerprint, face or your phone PIN</li>
+                <li data-i18n="f4b">Export a backup file whenever you like</li>
+                <li data-i18n="f4c">Updates install from inside the app</li>
+              </ul>
+            </div>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- DOWNLOAD & ALWAYS-SYNCED QR CARD -->
-    <section class="download-card reveal reveal-scale">
-      <div>
-        <h2 style="font-size: 34px; font-weight: 900; color: var(--text); margin-bottom: 14px;" id="dl-box-title">Get Elet on your Android Phone</h2>
-        <p style="color: var(--muted); font-size: 16px; margin-bottom: 26px; line-height: 1.6;" id="dl-box-desc">
-          Download the latest release APK directly or scan the QR code with your mobile camera for instant installation.
-        </p>
-
-        <a id="box-download-btn" href="https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release.apk" class="btn-hero-download">
-          <i class="ph-bold ph-download-simple"></i>
-          <span id="box-btn-text">Download Latest Release APK</span>
-        </a>
-
-        <div style="margin-top: 18px; font-size: 14px; color: var(--muted);">
-          Latest Release: <strong style="color: var(--primary);" id="release-ver-text">Fetching latest release...</strong> • Requires Android 8.0+
+    <!-- Bahire Hasab -->
+    <section class="band hasab" aria-labelledby="hasab-title">
+      <div class="wrap">
+        <div class="hasab-head">
+          <div>
+            <h2 id="hasab-title" data-i18n="hasabTitle">Easter moves every year. Elet knows where.</h2>
+            <p class="intro" data-i18n="hasabIntro">Movable feasts and fasts follow Bahire Hasab, the Church's own reckoning. Each cross below is Tensae for one year from 2018 to 2041 E.C., the same dates the app uses.</p>
+          </div>
+          <p class="hasab-stat"><strong>24</strong><span data-i18n="hasabStat">years computed, 2018 to 2041 E.C.</span></p>
+        </div>
+        <div class="plot-wrap">
+          <canvas id="hasab-canvas" role="img" aria-label="Tensae dates from 2018 to 2041 E.C. vary between 5 April and 6 May."></canvas>
+          <div class="plot-tip" id="plot-tip"></div>
         </div>
       </div>
+    </section>
 
-      <div class="qr-box">
-        <img id="qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release.apk" alt="Scan to download Elet APK" />
-        <div style="font-size: 13px; font-weight: 800; color: var(--primary); font-family: 'Outfit', sans-serif;">
-          <i class="ph-bold ph-qr-code" style="vertical-align: middle; margin-right: 4px;"></i>Scan with Phone Camera
+    <!-- Download -->
+    <section class="band download" id="download" aria-labelledby="dl-title">
+      <div class="wrap dl-grid">
+        <div>
+          <h2 id="dl-title" data-i18n="dlTitle">Install Elet</h2>
+          <ol class="steps">
+            <li data-i18n="step1">Download the APK on your Android phone.</li>
+            <li data-i18n="step2">When Android asks, allow your browser to install apps.</li>
+            <li data-i18n="step3">Open Elet and allow alarms and notifications.</li>
+          </ol>
+          <a class="btn dl-link" href="https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release.apk">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span data-i18n="heroButton">Download for Android</span>
+          </a>
+          <p class="release-meta" id="release-meta-2"></p>
+          <p class="dl-alt">
+            <span data-i18n="dlAlt">After the first install, Elet updates itself from inside the app. Smaller builds for specific phones:</span>
+            <a class="link-quiet" id="dl-arm64" href="https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release-arm64-v8a.apk">arm64-v8a</a>,
+            <a class="link-quiet" id="dl-armv7" href="https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release-armeabi-v7a.apk">armeabi-v7a</a>.
+          </p>
+        </div>
+        <div class="qr-block">
+          <div class="qr-frame">
+            <img id="qr-img" width="184" height="184" alt="QR code that downloads the Elet APK" src="https://api.qrserver.com/v1/create-qr-code/?size=368x368&margin=0&color=0E1730&bgcolor=EFE4CC&data=https%3A%2F%2Fgithub.com%2FJoelorbit%2FElet%2Freleases%2Flatest%2Fdownload%2FElet-Release.apk" />
+          </div>
+          <p data-i18n="qrCaption">Scan with your phone's camera</p>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Footer -->
   <footer>
-    <div class="container">
-      <div class="footer-links">
-        <a href="https://github.com/Joelorbit/Elet" target="_blank" rel="noopener">
-          <i class="ph-bold ph-github-logo"></i> GitHub Repository
-        </a>
-        <a href="https://github.com/Joelorbit/Elet/releases" target="_blank" rel="noopener">
-          <i class="ph-bold ph-tag"></i> All Releases
-        </a>
-        <a href="https://eyuel.me" target="_blank" rel="noopener">
-          <i class="ph-bold ph-globe"></i> Crafted by eyuel.me
-        </a>
-      </div>
-      <div>© 2026 Elet • ዕለት — Ethiopian Orthodox Tewahedo Spiritual Companion. Open Source.</div>
+    <div class="wrap foot">
+      <span data-i18n="footFree">Elet is free and open source.</span>
+      <span><a href="https://github.com/Joelorbit/Elet">GitHub</a>&nbsp;&nbsp;<a href="https://github.com/Joelorbit/Elet/releases" data-i18n="footReleases">All releases</a>&nbsp;&nbsp;<a href="https://eyuel.me">eyuel.me</a></span>
     </div>
   </footer>
 
-  <!-- Dynamic GitHub Release Fetcher & Language Switcher (100% Synced) -->
   <script>
-    const GITHUB_REPO = "Joelorbit/Elet";
-    const GITHUB_API_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
-    const FALLBACK_APK_URL = `https://github.com/${GITHUB_REPO}/releases/latest/download/Elet-Release.apk`;
+  (() => {
+    "use strict";
+    const REPO = "Joelorbit/Elet";
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    let currentLang = 'en';
-
-    const content = {
+    // ---------------- Copy ----------------
+    const COPY = {
       en: {
-        brandSub: "Orthodox Companion",
-        navBtn: "Download Latest APK",
-        heroHead: "The Complete <span>Orthodox Tewahedo</span> Spiritual Companion",
-        heroDesc: "81-Canon Biblical Scriptures, 24-Year Bahire Hasab Liturgical Calendar (2018–2041), 3D Roller Exact Prayer Alarms, Fasting & Penance Tracker — 100% Offline & Private.",
-        heroBtn: "Download Latest Release APK",
-        boxBtn: "Download Latest Release APK",
-        featHead: "Engineered for Spiritual Devotion",
-        featSub: "Every calculation, scripture, and chime crafted to ecclesiastical precision.",
-        dlBoxTitle: "Get Elet on your Android Phone",
-        dlBoxDesc: "Download the latest release APK directly or scan the QR code with your mobile camera for instant installation.",
-
-        wt1Pill: "Liturgical Math Integrity",
-        wt1Title: "24-Year Bahire Hasab (2018–2041)",
-        wt1Desc: "Exact Julian & Ethiopian calendar formulas calculated entirely on-device with zero internet dependency. Accurately determines all movable fasts (Nenewe, Abiy Tsom, Debre Zeit, Hosanna, Siklet, Tensae, Rikbe Kahnat, Erget, Paraklitos, Tsome Hawaryat, Tsome Dihnet) and 30 monthly tabot commemorations.",
-        wt1C1: "Verified against YEBEALAT_MAWECHA_2018_2041 canonical benchmarks",
-        wt1C2: "330+ automated unit tests guaranteeing calendar precision",
-        wt1C3: "Automatic leap year and Pagume 5/6 day alignment",
-        wt1Cap: "Bahire Hasab Calendar Screen",
-
-        wt2Pill: "Devotional Discipline",
-        wt2Title: "Spiritual Practice & 52-Week Heatmap",
-        wt2Desc: "Track daily canonical prayer hours (Seven Prayer Hours ሰዓታት), custom fasting vows, penance dates given by your spiritual father (Yenesha Abat), and scripture reading plans with an interactive 7-Day, 30-Day, and 52-Week devotion heatmap matrix.",
-        wt2C1: "7 Canonical prayer hour tracking and streak counters",
-        wt2C2: "Fasting calendar, abstinence rules, and fasting break countdown",
-        wt2C3: "81-Canon daily scripture verse reading plans",
-        wt2Cap: "Practice Rhythm Screen",
-
-        wt3Pill: "Daily Ecclesiastical Rhythm",
-        wt3Title: "Daily Holy Scripture & Fast Countdown",
-        wt3Desc: "An instant daily spiritual overview displaying today's Ethiopian liturgical date, the day's Tabot saint commemoration, live countdown until fasting break time (e.g. 3:00 PM), daily holy scripture readings, and canonical prayer progress.",
-        wt3C1: "Daily Tabot commemorations with saint explanations",
-        wt3C2: "Dynamic fasting break countdown arithmetic",
-        wt3C3: "Daily Holy Scripture verse from 81-Canon bible",
-        wt3Cap: "Today Screen View",
-
-        wt4Pill: "Zero-Knowledge Privacy",
-        wt4Title: "Biometric App Lock & Spiritual Journal",
-        wt4Desc: "Hardware FaceID and Fingerprint biometric security protecting your confidential spiritual reflections and confession prep notes with local device encryption.",
-        wt4C1: "Lock entire app or protect private confession notes only",
-        wt4C2: "100% offline-first storage — zero tracking, zero cloud accounts",
-        wt4C3: "In-app update downloader and diagnostic center",
-        wt4Cap: "Biometric Privacy View",
-
-        feat1Title: "81-Canon Scriptures",
-        feat1Desc: "Complete Ethiopian Orthodox canon including Henok, Jubilees, Meqabyan, and Sinodos with fast offline search.",
-        feat2Title: "24-Year Bahire Hasab",
-        feat2Desc: "330+ unit-tested calendar algorithms verifying movable fasts and 30 monthly saint tabot observances from 2018 to 2041.",
-        feat3Title: "Exact Android Alarms",
-        feat3Desc: "Android Exact Alarm Manager + Notification Channels ensuring prayer reminders wake you even in deep Doze mode.",
-        feat4Title: "Custom Fasting Engine",
-        feat4Desc: "Track personal fasting vows, penance fasts assigned by your spiritual father, and daily devotional streaks.",
-        feat5Title: "Biometric Privacy",
-        feat5Desc: "Hardware FaceID / Fingerprint lock protecting your private spiritual journals and confession notes with local encryption.",
-        feat6Title: "100% Offline-First",
-        feat6Desc: "Zero tracking, zero analytics, zero cloud account dependency. Your spiritual life stays strictly on your phone."
+        barDownload: "Download",
+        heroTitle: "Keep the hours of the Church, wherever the day takes you.",
+        heroLead: "Elet is an Ethiopian Orthodox Tewahedo companion for Android: the seven prayer hours, the Bahire Hasab calendar, fasting, scripture and a private journal. It works offline and needs no account.",
+        heroButton: "Download for Android",
+        heroNotes: "See what's new",
+        hoursTitle: "Seven hours, one day.",
+        hoursIntro: "The Church prays from morning into the night. Elet rings at each hour, even when the app is closed or the phone has restarted, and opens the prayer on your lock screen.",
+        featuresTitle: "Made for the way you already pray.",
+        f1Title: "An alarm that keeps the hour",
+        f1Body: "Set a time for each prayer and the days it repeats. When the hour comes, Elet rings and shows the prayer over the lock screen, like a clock alarm.",
+        f1a: "Rings with the app closed, swiped away or after a restart",
+        f1b: "Snooze or begin the prayer straight from the alarm",
+        f1c: "A checklist in Settings fixes battery and permission blocks",
+        f2Title: "The calendar of the Church",
+        f2Body: "Every day in the Ethiopian calendar with its saint, its tabot and whether it is a fasting day, in Amharic or English.",
+        f2a: "Feasts and fasts from 2018 to 2041 E.C.",
+        f2b: "Progress through each fast season, such as Great Lent day 12 of 55",
+        f2c: "A countdown to the hour you break the fast",
+        f3Title: "Today, on your home screen",
+        f3Body: "The Today screen and the home-screen widget show the date, the feast, the next prayer hour with a live countdown and the verse of the day.",
+        f3a: "Scripture from the 81-book canon, offline",
+        f3b: "Reading plans and a record of the days you kept",
+        f3c: "A Sunday reminder to pray for the people on your list",
+        f4Title: "Private by design",
+        f4Body: "Your journal and confession preparation stay on your phone. Nothing is uploaded, and there is no account to create.",
+        f4a: "Lock with fingerprint, face or your phone PIN",
+        f4b: "Export a backup file whenever you like",
+        f4c: "Updates install from inside the app",
+        hasabTitle: "Easter moves every year. Elet knows where.",
+        hasabIntro: "Movable feasts and fasts follow Bahire Hasab, the Church's own reckoning. Each cross below is Tensae for one year from 2018 to 2041 E.C., the same dates the app uses.",
+        hasabStat: "years computed, 2018 to 2041 E.C.",
+        dlTitle: "Install Elet",
+        step1: "Download the APK on your Android phone.",
+        step2: "When Android asks, allow your browser to install apps.",
+        step3: "Open Elet and allow alarms and notifications.",
+        dlAlt: "After the first install, Elet updates itself from inside the app. Smaller builds for specific phones:",
+        qrCaption: "Scan with your phone's camera",
+        footFree: "Elet is free and open source.",
+        footReleases: "All releases",
+        now: "now",
+        meta: (v, mb) => `Version ${v}${mb ? `, ${mb} MB` : ""}. Android 8.0 or newer.`,
+        metaFallback: "Latest release. Android 8.0 or newer.",
+        tip: (y, d) => `<b>${y} E.C.</b> Tensae on ${d}`,
+        langButton: "አማርኛ",
+        dateLocale: "en-GB",
       },
       am: {
-        brandSub: "የኦርቶዶክስ መንፈሳዊ ጓደኛ",
-        navBtn: "የቅርብ ጊዜውን አውርድ",
-        heroHead: "የተሟላ <span>የኢትዮጵያ ኦርቶዶክስ ተዋሕዶ</span> መንፈሳዊ መተግበሪያ",
-        heroDesc: "የ81 አዕማደ መጻሕፍት ንባብ፣ የ24 ዓመታት የባሕረ ሐሳብ ቀመር (2018–2041)፣ የ3D ሮለር የጸሎት ደወል፣ የጾምና የንስሐ መከታተያ — 100% ከመስመር ውጭ የሚሠራ።",
-        heroBtn: "የቅርብ ጊዜውን ስሪት አውርድ",
-        boxBtn: "የቅርብ ጊዜውን ስሪት አውርድ",
-        featHead: "ለመንፈሳዊ ተጋድሎ የተዘጋጀ",
-        featSub: "እያንዳንዱ ቀመር፣ ምንባብና የደወል ስርዓት በሥርዓተ ቤተክርስቲያን ቀኖና የተረጋገጠ።",
-        dlBoxTitle: "ዕለት አፕን በስልክዎ ይጫኑ",
-        dlBoxDesc: "የቅርብ ጊዜውን ይፋዊ ስሪት በቀጥታ ያውርዱ ወይም በስልክዎ ካሜራ የQR ኮዱን በመቃኘት በቀላሉ ይጫኑ።",
-
-        wt1Pill: "የሥርዓተ ቤተክርስቲያን ቀመር",
-        wt1Title: "የ24 ዓመታት የባሕረ ሐሳብ ቀመር (2018–2041)",
-        wt1Desc: "ያለ ምንም የኢንተርኔት ግንኙነት በስልክዎ ላይ ብቻ የሚሰላ ትክክለኛ የኢትዮጵያና የዮልዮስ ዘመን አቆጣጠር። ተንቀሳቃሽ አጽዋማትንና በዓላትን (ነነዌ፣ ዐቢይ ጾም፣ ደብረ ዘይት፣ ሆሣዕና፣ ስቅለት፣ ትንሣኤ፣ ርክበ ካህናት፣ ዕርገት፣ ጰራቅሊጦስ፣ ጾመ ሐዋርያት፣ ጾመ ድኅነት) እና 30ዎቹን ወርሃዊ የታቦታት መታሰቢያ በሙሉ ያሰላል።",
-        wt1C1: "በየበዓላት ማውጫ (2018–2041) የቀኖና ሰንጠረዥ የተረጋገጠ",
-        wt1C2: "ትክክለኛነቱ በ330+ ራስ-ሰር የኮድ ፈተናዎች (Unit Tests) የጸደቀ",
-        wt1C3: "የዘመነ ዮሐንስ የጳጉሜን 6 እና የዘመን መለወጫ አሰላለፍ",
-        wt1Cap: "የባሕረ ሐሳብ ቀን መቁጠሪያ ገጽ",
-
-        wt2Pill: "መንፈሳዊ ተጋድሎ",
-        wt2Title: "የመንፈሳዊ ልምምድ ሪትምና የ52-ሳምንት ሒደት",
-        wt2Desc: "የሰባቱን የጸሎት ሰዓታት አፈጻጸም፣ የግል የጾም ስእለቶችን፣ በንስሐ አባትዎ የተሰጡዎትን የንስሐ ቀናትና የመጽሐፍ ቅዱስ ንባብ ዕቅዶችን በ7-ቀን፣ 30-ቀን እና 52-ሳምንት በይነተገናኝ የቀለም ሠንጠረዥ ይከታተሉ።",
-        wt2C1: "7ቱ የጸሎት ሰዓታት ክትትልና የመንፈሳዊ ተጋድሎ ቆጣሪ",
-        wt2C2: "የጾም መቁጠሪያ፣ የሥርዓት ደንቦችና የጾም መፍቻ ሰዓት ቆጣሪ",
-        wt2C3: "የ81 አዕማደ መጻሕፍት ዕለታዊ የንባብ ዕቅዶች",
-        wt2Cap: "የመንፈሳዊ ተጋድሎ ሪትም ገጽ",
-
-        wt3Pill: "ዕለታዊ የቤተክርስቲያን ሥርዓት",
-        wt3Title: "ዕለታዊ ቅዱስ ምንባብና የጾም መፍቻ ሰዓት",
-        wt3Desc: "የዕለቱ የኢትዮጵያ ዘመን አቆጣጠር፣ የዕለቱ የታቦትና የቅዱሳን መታሰቢያ፣ እስከ ጾም መፍቻ ሰዓት (ለምሳሌ 9:00 ሰዓት) ድረስ የቀረው የቀጥታ ሰዓት ቆጣሪ፣ የዕለቱ ምንባባትና የሰዓታት ጸሎት ደረጃ በቅጽበት የሚታይበት።",
-        wt3C1: "ዕለታዊ የታቦታት መታሰቢያ ከቅዱሳን ታሪክ ማብራሪያ ጋር",
-        wt3C2: "ተለዋዋጭ የጾም መፍቻ ሰዓት የቀጥታ ቆጣሪ",
-        wt3C3: "ከ81 መጻሕፍት የተወሰደ ዕለታዊ የቅዱስ ቃል ምንባብ",
-        wt3Cap: "የዕለቱ ዋና ገጽ",
-
-        wt4Pill: "ፍጹም ምሥጢራዊነትና ደህንነት",
-        wt4Title: "የባዮሜትሪክ መቆለፊያና የንስሐ ማስታወሻ",
-        wt4Desc: "የንስሐ ዝግጅት ማስታወሻዎችዎንና ምስጢራዊ መንፈሳዊ ማስታወሻዎችዎን በስልክዎ የፊት ገጽታ (FaceID) ወይም የጣት አሻራ በመቆለፍ በአስተማማኝ ሁኔታ ይጠብቃል።",
-        wt4C1: "ሙሉውን መተግበሪያ ወይም የንስሐ ማስታወሻውን ለብቻ የመቆለፍ አማራጭ",
-        wt4C2: "100% ከመስመር ውጭ — ምንም ዓይነት ክላውድ ወይም መከታተያ የሌለው",
-        wt4C3: "የውስጠ-መተግበሪያ ስሪት ማውረጃና የደህንነት መመርመሪያ",
-        wt4Cap: "የባዮሜትሪክ ደህንነት ገጽ",
-
-        feat1Title: "81 አዕማደ መጻሕፍት",
-        feat1Desc: "ሄኖክ፣ ኩፋሌ፣ መቃብያን እና ሲኖዶስን ያካተተ የተሟላ የኢትዮጵያ ኦርቶዶክስ ተዋሕዶ ቀኖና ፈጣን ፍለጋ ጋር።",
-        feat2Title: "የ24 ዓመታት ባሕረ ሐሳብ",
-        feat2Desc: "ከ2018 እስከ 2041 ድረስ ያሉትን ተንቀሳቃሽ አጽዋማትና 30ዎቹን ወርሃዊ በዓላት የሚያሰሉ 330+ የተፈተኑ ቀመሮች።",
-        feat3Title: "ትክክለኛ የአንድሮይድ ደወል",
-        feat3Desc: "ስልክዎ በጥልቅ እንቅልፍ (Doze mode) ውስጥ ቢሆን እንኳ ለጸሎት ሰዓታት የሚያነቃቃ የአንድሮይድ Exact Alarm ሥርዓት።",
-        feat4Title: "የግል ጾም መከታተያ",
-        feat4Desc: "የግል ስእለቶችን፣ በንስሐ አባት የተሰጡ የንስሐ ጾሞችንና ዕለታዊ የመንፈሳዊ ተጋድሎ ሒደቶችን ይከታተሉ።",
-        feat5Title: "የባዮሜትሪክ ጥበቃ",
-        feat5Desc: "የንስሐ ዝግጅት ማስታወሻዎችዎንና መንፈሳዊ ምሥጢራትዎን በጣት አሻራና በFaceID የሚቆልፍ አስተማማኝ ጥበቃ።",
-        feat6Title: "100% ከመስመር ውጭ",
-        feat6Desc: "ምንም ዓይነት የኢንተርኔት ግንኙነት፣ መለያ ወይም ክላውድ ሳያስፈልገው መንፈሳዊ ሕይወትዎ በስልክዎ ብቻ ተጠብቆ ይኖራል።"
-      }
+        barDownload: "አውርድ",
+        heroTitle: "የቤተ ክርስቲያንን የጸሎት ሰዓታት በየዕለቱ ይጠብቁ።",
+        heroLead: "ዕለት ለአንድሮይድ የተዘጋጀ የኢትዮጵያ ኦርቶዶክስ ተዋሕዶ መንፈሳዊ ጓደኛ ነው፦ ሰባቱ የጸሎት ሰዓታት፣ የባሕረ ሐሳብ ቀን መቁጠሪያ፣ ጾም፣ ቅዱሳት መጻሕፍትና የግል ማስታወሻ። ያለ ኢንተርኔትና ያለ መለያ ይሠራል።",
+        heroButton: "ለአንድሮይድ አውርድ",
+        heroNotes: "አዲስ የተጨመሩትን ይመልከቱ",
+        hoursTitle: "ሰባቱ የጸሎት ሰዓታት",
+        hoursIntro: "ቤተ ክርስቲያን ከጠዋት እስከ እኩለ ሌሊት ትጸልያለች። ዕለት መተግበሪያው ተዘግቶ ወይም ስልኩ እንደገና ተነሥቶ እንኳ በየሰዓቱ ይደውላል፤ ጸሎቱንም በተቆለፈው ማያ ላይ ይከፍታል።",
+        featuresTitle: "ለዕለታዊ ጸሎትዎ የተዘጋጀ",
+        f1Title: "ሰዓቱን የሚጠብቅ ደወል",
+        f1Body: "ለእያንዳንዱ ጸሎት ሰዓትና የሚደገምባቸውን ቀናት ይምረጡ። ሰዓቱ ሲደርስ ዕለት እንደ ሰዓት ደወል ይደውላል፤ ጸሎቱንም በተቆለፈው ማያ ላይ ያሳያል።",
+        f1a: "መተግበሪያው ቢዘጋ ወይም ስልኩ እንደገና ቢነሣም ይደውላል",
+        f1b: "ከደወሉ በቀጥታ ማሸለብ ወይም ጸሎት መጀመር ይቻላል",
+        f1c: "በቅንብሮች ውስጥ ያለው ማረጋገጫ የባትሪና የፈቃድ እንቅፋቶችን ያስተካክላል",
+        f2Title: "የቤተ ክርስቲያን ቀን መቁጠሪያ",
+        f2Body: "እያንዳንዱ የኢትዮጵያ ቀን ከቅዱሱ፣ ከታቦቱና የጾም ቀን መሆኑ ጋር፣ በአማርኛ ወይም በእንግሊዝኛ።",
+        f2a: "ከ2018 እስከ 2041 ዓ.ም. ያሉ በዓላትና አጽዋማት",
+        f2b: "የጾሙ ሂደት፦ ለምሳሌ ዐቢይ ጾም ቀን 12 ከ55",
+        f2c: "እስከ ጾም መፍቻ ሰዓት ያለው ቆጠራ",
+        f3Title: "የዛሬው ቀን በስልክዎ ገጽ ላይ",
+        f3Body: "የዛሬው ገጽና የመነሻ ገጽ መግብሩ ቀኑን፣ በዓሉን፣ ቀጣዩን የጸሎት ሰዓት ከቆጠራ ጋርና የዕለቱን ቃል ያሳያሉ።",
+        f3a: "ከ81ዱ መጻሕፍት የተወሰደ ቃል፣ ያለ ኢንተርኔት",
+        f3b: "የንባብ ዕቅዶችና የጠበቋቸው ቀናት መዝገብ",
+        f3c: "በእሑድ ለሚጸልዩላቸው ሰዎች ማሳሰቢያ",
+        f4Title: "ምሥጢርዎ በእጅዎ",
+        f4Body: "ማስታወሻዎና የንስሐ ዝግጅትዎ በስልክዎ ላይ ብቻ ይቀመጣሉ። ምንም ነገር አይላክም፤ መለያም አያስፈልግም።",
+        f4a: "በጣት አሻራ፣ በፊት ወይም በስልክዎ ፒን ይቆልፉ",
+        f4b: "በፈለጉ ጊዜ የመጠባበቂያ ቅጂ ያስቀምጡ",
+        f4c: "ማዘመኛዎች ከመተግበሪያው ውስጥ ይጫናሉ",
+        hasabTitle: "ትንሣኤ በየዓመቱ ይለዋወጣል። ዕለት ቀኑን ያውቃል።",
+        hasabIntro: "ተንቀሳቃሽ በዓላትና አጽዋማት የቤተ ክርስቲያኒቱን የባሕረ ሐሳብ ቀመር ይከተላሉ። ከታች ያለው እያንዳንዱ መስቀል ከ2018 እስከ 2041 ዓ.ም. የአንድ ዓመት የትንሣኤ ቀን ነው፤ መተግበሪያው የሚጠቀምባቸው ቀኖች እነዚሁ ናቸው።",
+        hasabStat: "ዓመታት ተሰልተዋል፣ ከ2018 እስከ 2041 ዓ.ም.",
+        dlTitle: "ዕለትን ይጫኑ",
+        step1: "APK ፋይሉን በአንድሮይድ ስልክዎ ያውርዱ።",
+        step2: "አንድሮይድ ሲጠይቅ አሳሹ መተግበሪያ እንዲጭን ይፍቀዱ።",
+        step3: "ዕለትን ከፍተው ደወልና ማሳወቂያን ይፍቀዱ።",
+        dlAlt: "ከመጀመሪያው ጭነት በኋላ ዕለት ከመተግበሪያው ውስጥ ራሱን ያዘምናል። ለተወሰኑ ስልኮች ያነሱ ፋይሎች፦",
+        qrCaption: "በስልክዎ ካሜራ ይቃኙ",
+        footFree: "ዕለት ነጻና ክፍት ምንጭ ነው።",
+        footReleases: "ሁሉም ስሪቶች",
+        now: "አሁን",
+        meta: (v, mb) => `ስሪት ${v}${mb ? `፣ ${mb} ሜ.ባ.` : ""}። አንድሮይድ 8.0 ወይም ከዚያ በላይ።`,
+        metaFallback: "የቅርብ ጊዜው ስሪት። አንድሮይድ 8.0 ወይም ከዚያ በላይ።",
+        tip: (y, d) => `<b>${y} ዓ.ም.</b> ትንሣኤ፦ ${d}`,
+        langButton: "English",
+        dateLocale: "am-ET",
+      },
     };
 
-    function toggleLanguage() {
-      currentLang = currentLang === 'en' ? 'am' : 'en';
-      const langBtnSpan = document.querySelector('#lang-btn span');
-      if (langBtnSpan) {
-        langBtnSpan.textContent = currentLang === 'en' ? 'አማርኛ' : 'English';
-      }
-      
-      const c = content[currentLang];
-      const setTxt = (id, val) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = val;
-      };
-      const setHtml = (id, val) => {
-        const el = document.getElementById(id);
-        if (el) el.innerHTML = val;
-      };
-      const setCap = (id, val) => {
-        const el = document.querySelector(`#${id} .cap-text`);
-        if (el) el.textContent = val;
-      };
+    const HOURS = [
+      { h: 7,  num: "፩", am: "ነግህ",        en: "Morning, 1st hour",  t: "7:00" },
+      { h: 9,  num: "፪", am: "ሠለስት",       en: "Third hour",          t: "9:00" },
+      { h: 12, num: "፫", am: "ቀትር",        en: "Sixth hour",          t: "12:00" },
+      { h: 15, num: "፬", am: "ተስዓቱ ሰዓት",   en: "Ninth hour",          t: "15:00" },
+      { h: 17, num: "፭", am: "ሠርክ",        en: "Evening, 11th hour",  t: "17:00" },
+      { h: 21, num: "፮", am: "ንዋም",        en: "Compline",            t: "21:00" },
+      { h: 24, num: "፯", am: "መንፈቀ ሌሊት",   en: "Midnight",            t: "0:00" },
+    ];
 
-      setTxt('brand-sub', c.brandSub);
-      setTxt('nav-btn-text', c.navBtn);
-      setHtml('hero-heading', c.heroHead);
-      setTxt('hero-desc', c.heroDesc);
-      setTxt('hero-btn-text', c.heroBtn);
-      setTxt('box-btn-text', c.boxBtn);
-      setTxt('feat-heading', c.featHead);
-      setTxt('feat-sub', c.featSub);
-      setTxt('dl-box-title', c.dlBoxTitle);
-      setTxt('dl-box-desc', c.dlBoxDesc);
+    // Tensae (Ethiopian Easter) for 2018–2041 E.C., generated from the app's
+    // Bahire Hasab engine (YEBEALAT_MAWECHA_2018_2041). [E.C. year, Gregorian date]
+    const TENSAE = [
+      [2018,"2026-04-12"],[2019,"2027-05-02"],[2020,"2028-04-16"],[2021,"2029-04-08"],
+      [2022,"2030-04-28"],[2023,"2031-04-13"],[2024,"2032-05-02"],[2025,"2033-04-24"],
+      [2026,"2034-04-09"],[2027,"2035-04-29"],[2028,"2036-04-20"],[2029,"2037-04-05"],
+      [2030,"2038-04-25"],[2031,"2039-04-17"],[2032,"2040-05-06"],[2033,"2041-04-21"],
+      [2034,"2042-04-13"],[2035,"2043-05-03"],[2036,"2044-04-24"],[2037,"2045-04-09"],
+      [2038,"2046-04-29"],[2039,"2047-04-21"],[2040,"2048-04-05"],[2041,"2049-04-25"],
+    ];
 
-      // Walkthrough 1
-      setTxt('wt1-pill', c.wt1Pill);
-      setTxt('wt1-title', c.wt1Title);
-      setTxt('wt1-desc', c.wt1Desc);
-      setTxt('wt1-c1', c.wt1C1);
-      setTxt('wt1-c2', c.wt1C2);
-      setTxt('wt1-c3', c.wt1C3);
-      setCap('wt1-cap', c.wt1Cap);
+    let lang = "en";
+    try { lang = localStorage.getItem("elet-lang") || ((navigator.language || "").toLowerCase().startsWith("am") ? "am" : "en"); } catch (_) {}
+    let release = null;
 
-      // Walkthrough 2
-      setTxt('wt2-pill', c.wt2Pill);
-      setTxt('wt2-title', c.wt2Title);
-      setTxt('wt2-desc', c.wt2Desc);
-      setTxt('wt2-c1', c.wt2C1);
-      setTxt('wt2-c2', c.wt2C2);
-      setTxt('wt2-c3', c.wt2C3);
-      setCap('wt2-cap', c.wt2Cap);
+    function applyLang() {
+      const c = COPY[lang];
+      document.documentElement.lang = lang;
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const v = c[el.dataset.i18n];
+        if (typeof v === "string") el.textContent = v;
+      });
+      document.getElementById("lang-toggle").textContent = c.langButton;
+      document.getElementById("lang-toggle").setAttribute("aria-label", lang === "am" ? "Switch to English" : "ወደ አማርኛ ቀይር");
+      renderHoursList();
+      renderMeta();
+      hoursChart && hoursChart.redraw();
+    }
+    document.getElementById("lang-toggle").addEventListener("click", () => {
+      lang = lang === "am" ? "en" : "am";
+      try { localStorage.setItem("elet-lang", lang); } catch (_) {}
+      applyLang();
+    });
 
-      // Walkthrough 3
-      setTxt('wt3-pill', c.wt3Pill);
-      setTxt('wt3-title', c.wt3Title);
-      setTxt('wt3-desc', c.wt3Desc);
-      setTxt('wt3-c1', c.wt3C1);
-      setTxt('wt3-c2', c.wt3C2);
-      setTxt('wt3-c3', c.wt3C3);
-      setCap('wt3-cap', c.wt3Cap);
-
-      // Walkthrough 4
-      setTxt('wt4-pill', c.wt4Pill);
-      setTxt('wt4-title', c.wt4Title);
-      setTxt('wt4-desc', c.wt4Desc);
-      setTxt('wt4-c1', c.wt4C1);
-      setTxt('wt4-c2', c.wt4C2);
-      setTxt('wt4-c3', c.wt4C3);
-      setCap('wt4-cap', c.wt4Cap);
-
-      // 6 Pillars Features Grid
-      setTxt('feat-1-title', c.feat1Title);
-      setTxt('feat-1-desc', c.feat1Desc);
-      setTxt('feat-2-title', c.feat2Title);
-      setTxt('feat-2-desc', c.feat2Desc);
-      setTxt('feat-3-title', c.feat3Title);
-      setTxt('feat-3-desc', c.feat3Desc);
-      setTxt('feat-4-title', c.feat4Title);
-      setTxt('feat-4-desc', c.feat4Desc);
-      setTxt('feat-5-title', c.feat5Title);
-      setTxt('feat-5-desc', c.feat5Desc);
-      setTxt('feat-6-title', c.feat6Title);
-      setTxt('feat-6-desc', c.feat6Desc);
+    // ---------------- Hours list ----------------
+    function currentHourIndex(now = new Date()) {
+      const m = now.getHours() * 60 + now.getMinutes();
+      // The hour most recently begun; before 7:00 it is still the midnight office.
+      let idx = 6;
+      HOURS.forEach((h, i) => { if (h.h < 24 && m >= h.h * 60) idx = i; });
+      return idx;
+    }
+    function renderHoursList() {
+      const list = document.getElementById("hours-list");
+      const nowIdx = currentHourIndex();
+      list.innerHTML = "";
+      HOURS.forEach((h, i) => {
+        const li = document.createElement("li");
+        if (i === nowIdx) { li.className = "is-now"; li.setAttribute("aria-current", "time"); }
+        li.innerHTML = `<span class="num" aria-hidden="true">${h.num}</span><span class="name">${h.am}</span><span class="en" data-now="${COPY[lang].now}">${lang === "am" ? h.t : h.en + ", " + h.t}</span>`;
+        list.appendChild(li);
+      });
     }
 
-    // Scroll reveal observer for modern entering animations
-    function initScrollAnimations() {
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-revealed');
+    // ---------------- Release metadata ----------------
+    function renderMeta() {
+      const c = COPY[lang];
+      const text = release ? c.meta(release.tag.replace(/^v/, ""), release.mb) : c.metaFallback;
+      document.getElementById("release-meta").textContent = text;
+      document.getElementById("release-meta-2").textContent = text;
+    }
+    async function loadRelease() {
+      try {
+        const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
+        if (!res.ok) throw new Error(res.status);
+        const data = await res.json();
+        const apks = (data.assets || []).filter((a) => /\.apk$/i.test(a.name || ""));
+        // The universal APK installs on every phone; never hand out an ABI split by default.
+        const universal = apks.find((a) => a.name === "Elet-Release.apk")
+          || apks.find((a) => /universal/i.test(a.name))
+          || apks.find((a) => !/arm64|armeabi|x86/i.test(a.name));
+        if (universal) {
+          document.querySelectorAll(".dl-link").forEach((a) => (a.href = universal.browser_download_url));
+          document.getElementById("qr-img").src =
+            "https://api.qrserver.com/v1/create-qr-code/?size=368x368&margin=0&color=0E1730&bgcolor=EFE4CC&data=" +
+            encodeURIComponent(universal.browser_download_url);
+        }
+        const arm64 = apks.find((a) => /arm64/i.test(a.name));
+        const armv7 = apks.find((a) => /armeabi/i.test(a.name));
+        if (arm64) document.getElementById("dl-arm64").href = arm64.browser_download_url;
+        if (armv7) document.getElementById("dl-armv7").href = armv7.browser_download_url;
+        if (data.html_url) document.getElementById("notes-link").href = data.html_url;
+        release = { tag: data.tag_name || "", mb: universal ? Math.round(universal.size / 1048576) : 0 };
+      } catch (_) {
+        release = null;
+      }
+      renderMeta();
+    }
+
+    // ---------------- Header ----------------
+    const bar = document.getElementById("bar");
+    const onScroll = () => bar.classList.toggle("is-solid", scrollY > 40);
+    addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    // ---------------- Hero phone tilt (follows the pointer) ----------------
+    const phone = document.getElementById("hero-phone");
+    if (!reduceMotion && matchMedia("(hover: hover)").matches) {
+      document.getElementById("hero").addEventListener("pointermove", (e) => {
+        const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5;
+        phone.style.transform = `rotateY(${-14 + x * 10}deg) rotateX(${4 - y * 8}deg)`;
+      });
+    }
+
+    // ---------------- WebGL: processional cross in gold thread ----------------
+    const sky = document.getElementById("sky");
+    const heroEl = document.getElementById("hero");
+    (function startSky() {
+      const gl = sky.getContext("webgl", { antialias: false, alpha: false, powerPreference: "low-power" });
+      if (!gl) { heroEl.classList.add("no-gl"); sky.remove(); return; }
+
+      const vs = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
+      const fs = `
+        precision highp float;
+        uniform vec2 uRes; uniform float uTime; uniform vec2 uMouse; uniform float uReveal;
+        uniform vec2 uCenter; uniform float uScale; uniform float uDim;
+
+        float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+          return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+        float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ v += a*noise(p); p = p*2.03 + 7.1; a *= 0.5; } return v; }
+        float sdBox(vec2 p, vec2 b){ vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+        mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+        // The cross: four flared arms ending in diamonds, inside a double ring.
+        float crossSd(vec2 p){
+          float d = min(sdBox(p, vec2(0.075, 0.56)), sdBox(p, vec2(0.56, 0.075)));
+          vec2 q = abs(p); if (q.y > q.x) q = q.yx;           // fold the four arms onto one
+          d = min(d, sdBox(rot(0.785398) * (q - vec2(0.60, 0.0)), vec2(0.085)));
+          d = min(d, length(q - vec2(0.60, 0.0)) - 0.02);
+          d = min(d, sdBox(rot(0.785398) * p, vec2(0.13)));   // the boss at the centre
+          return d;
+        }
+
+        void main(){
+          vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+          vec2 m = (uMouse - 0.5 * uRes) / uRes.y;
+          float t = uTime;
+
+          // Lapis ground with slow incense smoke rising
+          vec3 night = vec3(0.055, 0.090, 0.188), lapis = vec3(0.121, 0.227, 0.420);
+          float smoke = fbm(uv * 1.6 + vec2(0.0, -t * 0.035)) * fbm(uv * 3.1 + vec2(t * 0.01, -t * 0.06));
+          vec3 col = mix(night, lapis, smoothstep(-0.9, 0.9, uv.y + uv.x * 0.25) * 0.55 + smoke * 0.35);
+
+          // Candlelight follows the pointer
+          float candle = exp(-length(uv - m) * 2.6);
+          col += vec3(0.85, 0.52, 0.22) * candle * 0.16;
+
+          vec2 p = (uv - uCenter) / uScale;
+          float px = 1.0 / (uRes.y * uScale);
+          float r = length(p);
+          float ang = atan(p.x, p.y) / 6.2831853 + 0.5;          // 0..1, clockwise from top
+
+          // Reveal: the outline is drawn around the circle, then the lattice fills in.
+          float drawn = smoothstep(uReveal * 1.08 - 0.03, uReveal * 1.08 - 0.08, ang);
+          float latticeOn = smoothstep(0.55, 1.0, uReveal);
+
+          float c = crossSd(p);
+          float rings = min(abs(r - 0.80), abs(r - 0.73));
+          float outline = min(abs(c), abs(c + 0.028));             // engraved double line
+          float lines = min(outline, rings);
+
+          // Interlace lattice between the arms and the ring
+          vec2 g = rot(0.785398) * p * 7.0;
+          vec2 gf = abs(fract(g) - 0.5);
+          float lattice = min(gf.x, gf.y) / 7.0;
+          float inBand = step(r, 0.72) * step(0.035, c);
+          float over = step(0.5, fract((floor(g.x) + floor(g.y)) * 0.5)); // alternate over and under
+          lattice += (1.0 - inBand) * 10.0;
+
+          float w = 1.3 * px;
+          float stroke = smoothstep(w * 1.6, 0.0, lines - w * 0.4) * drawn;
+          float latStroke = smoothstep(w * 1.4, 0.0, lattice - w * 0.2) * latticeOn * (0.45 + 0.4 * over);
+          float glow = exp(-lines / (px * 26.0)) * drawn * 0.35 + exp(-max(c, 0.0) * 9.0) * 0.08 * uReveal;
+
+          // Beads on the ring
+          float beads = 0.0;
+          for (int k = 0; k < 16; k++) {
+            float a = float(k) * 0.392699 + 0.19635;
+            beads = max(beads, smoothstep(0.019 + px, 0.019 - px, length(p - 0.765 * vec2(sin(a), cos(a)))));
           }
-        });
-      }, {
-        threshold: 0.12,
-        rootMargin: '0px 0px -40px 0px'
+          beads *= smoothstep(0.85, 1.0, uReveal);
+
+          // Gold leaf: uneven burnish plus a highlight from the candle
+          float burnish = fbm(p * 6.0 + t * 0.05);
+          float spec = pow(candle, 1.6) * 1.2 + 0.25 * sin(t * 0.6 + r * 9.0) * 0.5 + 0.5;
+          vec3 gold = mix(vec3(0.55, 0.38, 0.13), vec3(0.98, 0.80, 0.45), burnish * 0.8 + spec * 0.35);
+
+          float ink = max(max(stroke, latStroke), beads);
+          col = mix(col, gold, ink * uDim);
+          col += vec3(0.85, 0.62, 0.28) * glow * uDim;
+
+          // Gold dust drifting upward
+          for (int layer = 0; layer < 2; layer++) {
+            float fl = float(layer);
+            vec2 grid = vec2(16.0, 9.0) * (1.0 + fl * 0.8);
+            vec2 q = uv * grid + vec2(0.0, -t * (0.18 + fl * 0.12));
+            vec2 id = floor(q); vec2 f = fract(q) - 0.5;
+            float h = hash(id + fl * 17.0);
+            vec2 o = vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5;
+            float d = length(f - o * 0.7);
+            float tw = 0.5 + 0.5 * sin(t * (1.2 + h * 2.0) + h * 40.0);
+            col += vec3(1.0, 0.82, 0.5) * smoothstep(0.06, 0.0, d) * step(0.82, h) * tw * (0.35 - fl * 0.12);
+          }
+
+          // Vignette and a touch of vellum grain
+          col *= 1.0 - 0.38 * dot(uv * vec2(0.6, 0.9), uv * vec2(0.6, 0.9));
+          col += (hash(gl_FragCoord.xy + fract(t)) - 0.5) * 0.018;
+          gl_FragColor = vec4(col, 1.0);
+        }`;
+
+      function compile(type, src) {
+        const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+        return s;
+      }
+      let prog;
+      try {
+        prog = gl.createProgram();
+        gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+      } catch (err) {
+        console.warn("Elet: WebGL backdrop unavailable", err);
+        heroEl.classList.add("no-gl"); sky.remove(); return;
+      }
+      gl.useProgram(prog);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, "a");
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const U = {};
+      ["uRes", "uTime", "uMouse", "uReveal", "uCenter", "uScale", "uDim"].forEach((n) => (U[n] = gl.getUniformLocation(prog, n)));
+
+      let w = 0, h = 0, dpr = 1;
+      const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+      function resize() {
+        dpr = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.25 : 1.6);
+        w = Math.floor(sky.clientWidth * dpr); h = Math.floor(sky.clientHeight * dpr);
+        sky.width = w; sky.height = h; gl.viewport(0, 0, w, h);
+        if (!mouse.x) { mouse.x = mouse.tx = w * 0.72; mouse.y = mouse.ty = h * 0.6; }
+      }
+      resize();
+      addEventListener("resize", resize);
+      heroEl.addEventListener("pointermove", (e) => {
+        const r = sky.getBoundingClientRect();
+        mouse.tx = (e.clientX - r.left) * dpr; mouse.ty = (r.bottom - e.clientY) * dpr;
       });
 
-      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initScrollAnimations);
-    } else {
-      initScrollAnimations();
-    }
-
-    // Dynamic Live Release Fetcher (Auto-syncs with any new tag or release APK)
-    async function fetchLatestRelease() {
-      try {
-        const res = await fetch(`${GITHUB_API_URL}?t=${Date.now()}`, {
-          headers: { 'Accept': 'application/vnd.github.v3+json' }
-        });
-        if (!res.ok) {
-          document.getElementById('release-ver-text').textContent = "Latest Official Release";
-          return;
-        }
-        const data = await res.json();
-        
-        const tagName = data.tag_name || 'Latest Release';
-        let apkUrl = FALLBACK_APK_URL;
-
-        if (Array.isArray(data.assets) && data.assets.length > 0) {
-          // Always offer the universal APK: the per-architecture splits do not
-          // install on every phone.
-          const apks = data.assets.filter(a => (a.name || '').toLowerCase().endsWith('.apk'));
-          const apkAsset =
-            apks.find(a => a.name === 'Elet-Release.apk') ||
-            apks.find(a => (a.name || '').toLowerCase().includes('universal')) ||
-            apks.find(a => !/arm64|armeabi|x86/i.test(a.name || ''));
-          if (apkAsset && apkAsset.browser_download_url) {
-            apkUrl = apkAsset.browser_download_url;
-          }
-        }
-
-        // Update all download buttons dynamically
-        const navBtn = document.getElementById('nav-download-btn');
-        const mainBtn = document.getElementById('main-download-btn');
-        const boxBtn = document.getElementById('box-download-btn');
-        const badge = document.getElementById('live-version-badge');
-        const verText = document.getElementById('release-ver-text');
-        const qrImg = document.getElementById('qr-img');
-
-        if (navBtn) navBtn.href = apkUrl;
-        if (mainBtn) mainBtn.href = apkUrl;
-        if (boxBtn) boxBtn.href = apkUrl;
-        if (badge) badge.textContent = `Elet ${tagName} • Live Official Release`;
-        if (verText) verText.textContent = tagName;
-
-        // Auto-sync QR Code with the exact latest APK direct URL
-        if (qrImg) {
-          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(apkUrl)}`;
-        }
-      } catch (err) {
-        console.log("Using dynamic fallback release URLs", err);
-        const verText = document.getElementById('release-ver-text');
-        if (verText) verText.textContent = "Latest Official Release";
+      const start = performance.now();
+      let visible = true, raf = 0;
+      function frame(now) {
+        const t = (now - start) / 1000;
+        const narrow = w / h < 1.05;
+        const aspect = w / h;
+        const reveal = reduceMotion ? 1 : Math.min(1, t / 3.4);
+        const eased = reveal < 0.5 ? 4 * reveal ** 3 : 1 - (-2 * reveal + 2) ** 3 / 2;
+        mouse.x += (mouse.tx - mouse.x) * 0.06; mouse.y += (mouse.ty - mouse.y) * 0.06;
+        gl.uniform2f(U.uRes, w, h);
+        gl.uniform1f(U.uTime, reduceMotion ? 8 : t);
+        gl.uniform2f(U.uMouse, mouse.x, mouse.y);
+        gl.uniform1f(U.uReveal, eased);
+        gl.uniform2f(U.uCenter, narrow ? aspect * 0.16 : aspect * 0.24, narrow ? 0.3 : 0.0);
+        gl.uniform1f(U.uScale, narrow ? 0.26 : 0.5);
+        gl.uniform1f(U.uDim, narrow ? 0.8 : 1.0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (!reduceMotion && visible && !document.hidden) raf = requestAnimationFrame(frame);
       }
-    }
+      raf = requestAnimationFrame(frame);
+      const resume = () => { cancelAnimationFrame(raf); if (!reduceMotion) raf = requestAnimationFrame(frame); else frame(performance.now()); };
+      new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) resume(); }).observe(heroEl);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden && visible) resume(); });
+      addEventListener("resize", () => { if (reduceMotion) frame(performance.now()); });
+      sky.addEventListener("webglcontextlost", (e) => { e.preventDefault(); cancelAnimationFrame(raf); heroEl.classList.add("no-gl"); });
+    })();
 
-    fetchLatestRelease();
+    // ---------------- Canvas helper ----------------
+    function setupCanvas(canvas) {
+      const ctx = canvas.getContext("2d");
+      const state = { ctx, w: 0, h: 0 };
+      state.fit = () => {
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        state.w = canvas.clientWidth; state.h = canvas.clientHeight;
+        canvas.width = Math.round(state.w * dpr); canvas.height = Math.round(state.h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      state.fit();
+      return state;
+    }
+    function onceVisible(el, cb) {
+      new IntersectionObserver((entries, obs) => {
+        if (entries[0].isIntersecting) { obs.disconnect(); cb(); }
+      }, { threshold: 0.35 }).observe(el);
+    }
+    const GOLD = "#D9A84E", GOLD_SOFT = "#E9C987", VELLUM = "#EFE4CC", LINE = "rgba(217,168,78,0.22)";
+
+    // ---------------- The seven hours on the path of the sun ----------------
+    let hoursChart = null;
+    (function hours() {
+      const canvas = document.getElementById("hours-canvas");
+      const S = setupCanvas(canvas);
+      let progress = reduceMotion ? 1 : 0;
+
+      // Sun altitude across 24 hours: above the horizon by day, below by night.
+      const x = (hr) => 24 + (S.w - 48) * (hr / 24);
+      const y = (hr) => { const mid = S.h * 0.58, amp = S.h * 0.42; return mid - Math.sin(((hr - 6) / 24) * Math.PI * 2) * amp; };
+      const nowHr = () => { const n = new Date(); return n.getHours() + n.getMinutes() / 60; };
+
+      function draw() {
+        const { ctx, w, h } = S;
+        ctx.clearRect(0, 0, w, h);
+        const horizon = h * 0.58;
+        // horizon
+        ctx.strokeStyle = LINE; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, horizon); ctx.lineTo(w, horizon); ctx.stroke();
+
+        // the path, drawn up to the current progress
+        const end = nowHr() * progress;
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "rgba(217,168,78,0.28)";
+        ctx.setLineDash([2, 5]);
+        ctx.beginPath();
+        for (let hr = 0; hr <= 24.001; hr += 0.1) hr === 0 ? ctx.moveTo(x(hr), y(hr)) : ctx.lineTo(x(hr), y(hr));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const grad = ctx.createLinearGradient(0, 0, w, 0);
+        grad.addColorStop(0, "rgba(217,168,78,0.15)"); grad.addColorStop(1, GOLD);
+        ctx.strokeStyle = grad; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let hr = 0; hr <= end; hr += 0.05) hr === 0 ? ctx.moveTo(x(hr), y(hr)) : ctx.lineTo(x(hr), y(hr));
+        ctx.stroke();
+
+        // the hours as small crosses
+        HOURS.forEach((hh) => {
+          const hr = hh.h, px = x(hr), py = y(hr), passed = hr <= end;
+          ctx.strokeStyle = passed ? GOLD_SOFT : "rgba(239,228,204,0.45)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(px - 6, py); ctx.lineTo(px + 6, py); ctx.moveTo(px, py - 6); ctx.lineTo(px, py + 6); ctx.stroke();
+          ctx.fillStyle = passed ? GOLD : "rgba(239,228,204,0.55)";
+          ctx.font = `${w < 560 ? 13 : 16}px "Noto Serif Ethiopic", serif`;
+          ctx.textAlign = "center";
+          ctx.fillText(hh.num, px, py + (py < horizon ? -14 : 26));
+        });
+
+        // the light itself: a sun by day, a pale lamp by night
+        const lx = x(end), ly = y(end), day = ly < horizon;
+        const r = day ? 34 : 24;
+        const halo = ctx.createRadialGradient(lx, ly, 0, lx, ly, r);
+        halo.addColorStop(0, day ? "rgba(255,226,160,0.95)" : "rgba(239,228,204,0.8)");
+        halo.addColorStop(0.25, day ? "rgba(233,168,78,0.55)" : "rgba(185,178,162,0.35)");
+        halo.addColorStop(1, "rgba(217,168,78,0)");
+        ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(lx, ly, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = day ? "#FFF3D6" : VELLUM; ctx.beginPath(); ctx.arc(lx, ly, 4.5, 0, Math.PI * 2); ctx.fill();
+
+        // hour ticks along the horizon
+        ctx.fillStyle = "rgba(239,228,204,0.4)"; ctx.font = `12px Spectral, serif`; ctx.textAlign = "center";
+        [0, 6, 12, 18, 24].forEach((hr) => ctx.fillText(`${hr % 24}:00`, Math.min(Math.max(x(hr), 18), w - 18), h - 4));
+      }
+      hoursChart = { redraw: draw };
+      draw();
+      addEventListener("resize", () => { S.fit(); draw(); });
+      setInterval(() => { renderHoursList(); draw(); }, 60_000);
+      if (!reduceMotion) {
+        onceVisible(canvas, () => {
+          const t0 = performance.now();
+          const step = (now) => {
+            const k = Math.min(1, (now - t0) / 2600);
+            progress = 1 - (1 - k) ** 3;
+            draw();
+            if (k < 1) requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        });
+      }
+    })();
+
+    // ---------------- Bahire Hasab: Tensae across 24 years ----------------
+    (function hasab() {
+      const canvas = document.getElementById("hasab-canvas");
+      const tip = document.getElementById("plot-tip");
+      const S = setupCanvas(canvas);
+      const pts = TENSAE.map(([y, iso]) => {
+        const [Y, M, D] = iso.split("-").map(Number);
+        const date = new Date(Y, M - 1, D);
+        return { y, date, doy: (M === 4 ? D : 30 + D) }; // days from 1 April
+      });
+      const minD = 4, maxD = 37; // 4 April .. 7 May
+      let progress = reduceMotion ? 1 : 0, hover = -1;
+      const pad = { l: 56, r: 20, t: 20, b: 36 };
+      const px = (i) => pad.l + (S.w - pad.l - pad.r) * (i / (pts.length - 1));
+      const py = (d) => pad.t + (S.h - pad.t - pad.b) * ((d - minD) / (maxD - minD));
+
+      function draw() {
+        const { ctx, w, h } = S;
+        ctx.clearRect(0, 0, w, h);
+        // date gridlines
+        ctx.font = "12px Spectral, serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        [[5, lang === "am" ? "መጋቢት 27" : "5 Apr"], [15, lang === "am" ? "ሚያዝያ 7" : "15 Apr"], [25, lang === "am" ? "ሚያዝያ 17" : "25 Apr"], [36, lang === "am" ? "ሚያዝያ 28" : "6 May"]].forEach(([d, label]) => {
+          ctx.strokeStyle = "rgba(217,168,78,0.12)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(pad.l, py(d)); ctx.lineTo(w - pad.r, py(d)); ctx.stroke();
+          ctx.fillStyle = "rgba(239,228,204,0.5)"; ctx.fillText(label, pad.l - 10, py(d));
+        });
+        // year labels
+        ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+        pts.forEach((p, i) => {
+          if (i % (w < 560 ? 6 : 3) === 0 || i === pts.length - 1) {
+            ctx.fillStyle = "rgba(239,228,204,0.5)"; ctx.fillText(p.y, px(i), h - 8);
+          }
+        });
+        // the thread through the years
+        const shown = progress * (pts.length - 1);
+        ctx.strokeStyle = "rgba(217,168,78,0.45)"; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          if (i > shown + 1) return;
+          const f = Math.min(1, shown - i + 1);
+          if (i === 0) ctx.moveTo(px(0), py(p.doy));
+          else {
+            const a = pts[i - 1];
+            const x0 = px(i - 1), y0 = py(a.doy), x1 = px(i), y1 = py(p.doy);
+            ctx.lineTo(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f);
+          }
+        });
+        ctx.stroke();
+        // crosses
+        pts.forEach((p, i) => {
+          if (i > shown) return;
+          const cx = px(i), cy = py(p.doy);
+          const s = i === hover ? 9 : 6;
+          if (i === hover) {
+            const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 26);
+            g.addColorStop(0, "rgba(233,201,135,0.45)"); g.addColorStop(1, "rgba(233,201,135,0)");
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 26, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.strokeStyle = i === hover ? "#FFF3D6" : GOLD; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(cx - s, cy); ctx.lineTo(cx + s, cy); ctx.moveTo(cx, cy - s); ctx.lineTo(cx, cy + s); ctx.stroke();
+        });
+      }
+      function pick(clientX) {
+        const r = canvas.getBoundingClientRect();
+        const x = clientX - r.left;
+        let best = -1, bd = Infinity;
+        pts.forEach((_, i) => { const d = Math.abs(px(i) - x); if (d < bd) { bd = d; best = i; } });
+        return bd < 40 ? best : -1;
+      }
+      function showTip(i) {
+        hover = i; draw();
+        if (i < 0) { tip.classList.remove("on"); return; }
+        const p = pts[i];
+        const d = p.date.toLocaleDateString(COPY[lang].dateLocale, { day: "numeric", month: "long", year: "numeric" });
+        tip.innerHTML = COPY[lang].tip(p.y, d);
+        tip.style.left = `${px(i)}px`; tip.style.top = `${py(p.doy)}px`;
+        tip.classList.add("on");
+      }
+      canvas.addEventListener("pointermove", (e) => showTip(pick(e.clientX)));
+      canvas.addEventListener("pointerleave", () => showTip(-1));
+      canvas.addEventListener("pointerdown", (e) => showTip(pick(e.clientX)));
+      addEventListener("resize", () => { S.fit(); draw(); });
+      draw();
+      if (!reduceMotion) {
+        onceVisible(canvas, () => {
+          const t0 = performance.now();
+          const step = (now) => {
+            const k = Math.min(1, (now - t0) / 2400);
+            progress = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+            draw();
+            if (k < 1) requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        });
+      }
+      document.getElementById("lang-toggle").addEventListener("click", draw);
+    })();
+
+    applyLang();
+    loadRelease();
+    requestAnimationFrame(() => document.body.classList.add("is-ready"));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { hoursChart && hoursChart.redraw(); });
+  })();
   </script>
 </body>
 </html>
