@@ -1,3 +1,17 @@
+Elet 2.1.3
+
+Backup and restore
+- Export now offers Save to folder: pick Downloads or any folder and the backup is written there directly. Share is still available.
+- Backups are named with the date, for example Elet-Backup-2026-12-18.json, and always include your latest changes.
+- Restore accepts the file from Downloads, Drive or any file manager, including files saved as plain text.
+- A file that is not an Elet backup is refused with a clear message instead of a false success.
+- If a restore cannot be saved, Elet says so and your data stays unchanged.
+- The app lock no longer interrupts you while you pick or share a backup file.
+
+Requires Android 8.0 or newer. Updating keeps all your data.
+
+---
+
 Elet 2.1.2
 
 Updates

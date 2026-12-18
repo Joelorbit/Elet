@@ -1,12 +1,11 @@
 import { InAppUpdateModal } from "@/src/shared/components/in-app-update-modal";
 import { RollerTimePickerModal } from "@/src/shared/components/roller-time-picker";
-import { cacheDirectory, writeAsStringAsync, readAsStringAsync, EncodingType } from "expo-file-system/legacy";
+import { cacheDirectory, writeAsStringAsync, readAsStringAsync, EncodingType, StorageAccessFramework } from "expo-file-system/legacy";
 import { shareAsync } from "expo-sharing";
 import { getDocumentAsync } from "expo-document-picker";
 import * as Clipboard from "expo-clipboard";
 import React, { useState } from "react";
 import { Alert, Platform, Pressable, Share, StyleSheet, Switch, View } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import * as Linking from "expo-linking";
 import * as Haptics from "expo-haptics";
@@ -25,15 +24,16 @@ import {
   SettingRow,
   useAppColors,
 } from "@/src/theme/app-ui";
-import { useAppStore } from "@/src/features/settings/store/app-store";
+import { sanitizeBackup, useAppStore } from "@/src/features/settings/store/app-store";
 import { translate } from "@/src/shared/utils/i18n";
 import { promptUpdateCheck, type ReleaseInfo } from "@/src/shared/utils/update-checker";
-import { authenticateDevice } from "@/src/features/auth/hooks/use-app-lock";
+import { authenticateDevice, pauseAppLock } from "@/src/features/auth/hooks/use-app-lock";
 import { AlarmReadinessPanel } from "@/src/features/settings/components/alarm-readiness-panel";
 import type { AppLockMode, AutoLockTimeout, ThemeMode } from "@/src/types/app";
 
 export default function SettingsScreen() {
-  const { preferences, fastingPreferences, setLanguage, updatePreferences, updateFastingPreferences, clearAllData, importBackupData } = useAppStore();
+  const store = useAppStore();
+  const { preferences, fastingPreferences, setLanguage, updatePreferences, updateFastingPreferences, clearAllData, importBackupData } = store;
   const colors = useAppColors();
   const language = preferences.language;
   const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
@@ -145,47 +145,126 @@ export default function SettingsScreen() {
     }
   };
 
-  const handleExportData = async () => {
+  // Built from the live state, so the backup never misses a change that has
+  // not been written to storage yet.
+  const buildBackupJson = () =>
+    JSON.stringify(
+      {
+        eletBackup: { format: 1, appVersion: Constants.expoConfig?.version, exportedAt: new Date().toISOString() },
+        preferences: store.preferences,
+        prayers: store.prayers,
+        readingPlans: store.readingPlans,
+        fastingPreferences: store.fastingPreferences,
+        spiritualFather: store.spiritualFather,
+        readingProgress: store.readingProgress,
+        dailyPracticeDates: store.dailyPracticeDates,
+        notes: store.notes,
+        confessionSessions: store.confessionSessions,
+        confessionTicks: store.confessionTicks,
+        intercessions: store.intercessions,
+      },
+      null,
+      2
+    );
+
+  const backupFileName = () => `Elet-Backup-${new Date().toISOString().slice(0, 10)}`;
+  const am = language === "am";
+
+  const shareBackup = async () => {
+    const fileUri = `${cacheDirectory as string}${backupFileName()}.json`;
+    await writeAsStringAsync(fileUri, buildBackupJson(), { encoding: EncodingType.UTF8 });
+    pauseAppLock(10 * 60 * 1000);
     try {
-      const raw = await AsyncStorage.getItem("@elet_state_v3");
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      const prettyJson = JSON.stringify(parsed, null, 2);
-      const fileUri = (cacheDirectory as string) + 'elet_backup.json';
-      await writeAsStringAsync(fileUri, prettyJson, { encoding: EncodingType.UTF8 });
-      await shareAsync(fileUri, { UTI: 'public.json', mimeType: 'application/json', dialogTitle: 'Export Elet Backup' });
-      updatePreferences({ lastBackupAt: new Date().toISOString() });
-    } catch {
-      Alert.alert("Error", language === "am" ? "ውሂብዎን መላክ አልተቻለም።" : "Failed to export data.");
+      await shareAsync(fileUri, { UTI: "public.json", mimeType: "application/json", dialogTitle: am ? "የዕለት ምትኬ" : "Elet backup" });
+    } finally {
+      pauseAppLock(2000);
     }
+    updatePreferences({ lastBackupAt: new Date().toISOString() });
+  };
+
+  // Android: the user picks a folder such as Downloads and the file is written there.
+  const saveBackupToFolder = async () => {
+    pauseAppLock(10 * 60 * 1000);
+    let permission;
+    try {
+      permission = await StorageAccessFramework.requestDirectoryPermissionsAsync();
+    } finally {
+      pauseAppLock(2000);
+    }
+    if (!permission.granted) return;
+    const fileUri = await StorageAccessFramework.createFileAsync(
+      permission.directoryUri,
+      backupFileName(),
+      "application/json"
+    );
+    await writeAsStringAsync(fileUri, buildBackupJson(), { encoding: EncodingType.UTF8 });
+    updatePreferences({ lastBackupAt: new Date().toISOString() });
+    Alert.alert(
+      am ? "ምትኬ ተቀምጧል" : "Backup saved",
+      am ? `${backupFileName()}.json በመረጡት አቃፊ ተቀምጧል።` : `${backupFileName()}.json was saved in the folder you chose.`
+    );
+  };
+
+  const handleExportData = () => {
+    const run = (action: () => Promise<void>) => () => {
+      action().catch(() => {
+        Alert.alert(am ? "ስህተት" : "Backup failed", am ? "ምትኬውን ማስቀመጥ አልተቻለም። እባክዎ እንደገና ይሞክሩ።" : "The backup could not be saved. Please try again.");
+      });
+    };
+    if (Platform.OS !== "android") {
+      run(shareBackup)();
+      return;
+    }
+    Alert.alert(
+      am ? "ምትኬ ውሰድ" : "Export backup",
+      am ? "ምትኬውን በስልክዎ አቃፊ (ለምሳሌ Downloads) ያስቀምጡ ወይም ያጋሩ።" : "Save the backup to a folder on your phone, such as Downloads, or share it.",
+      [
+        { text: am ? "ሰርዝ" : "Cancel", style: "cancel" },
+        { text: am ? "አጋራ" : "Share", onPress: run(shareBackup) },
+        { text: am ? "በአቃፊ አስቀምጥ" : "Save to folder", onPress: run(saveBackupToFolder) },
+      ]
+    );
   };
 
   const handleImportData = async () => {
+    let parsedData: unknown;
+    pauseAppLock(10 * 60 * 1000);
     try {
-      const res = await getDocumentAsync({ type: ['application/json', '*/*'], copyToCacheDirectory: true });
+      const res = await getDocumentAsync({ type: ["application/json", "text/plain", "application/octet-stream", "*/*"], copyToCacheDirectory: true });
       if (res.canceled || !res.assets || res.assets.length === 0) return;
-      
       const fileContent = await readAsStringAsync(res.assets[0].uri, { encoding: EncodingType.UTF8 });
-      const parsedData = JSON.parse(fileContent);
-      
-      Alert.alert(
-        language === "am" ? "ውሂብ አስገባ" : "Import Data",
-        language === "am" ? "በእርግጥ ውሂብዎን ማደስ ይፈልጋሉ? ይህ አሁን ያለውን ውሂብ ይቀይረዋል።" : "Are you sure you want to restore from this backup? This will overwrite your current data.",
-        [
-          { text: language === "am" ? "ሰርዝ" : "Cancel", style: "cancel" },
-          { 
-            text: language === "am" ? "አስገባ (Import)" : "Import", 
-            style: "destructive",
-            onPress: async () => {
-              await importBackupData(parsedData);
-              Alert.alert(language === "am" ? "✅ ተሳክቷል" : "✅ Success", language === "am" ? "ውሂብዎ ተሳክቶ ገብቷል!" : "Data restored successfully!");
-            }
-          }
-        ]
-      );
+      // Some editors save a byte-order mark that JSON.parse rejects.
+      parsedData = JSON.parse(fileContent.replace(/^\uFEFF/, ""));
+      sanitizeBackup(parsedData);
     } catch {
-      Alert.alert("Error", language === "am" ? "ትክክለኛ የ JSON ፋይል አይደለም።" : "Invalid backup file.");
+      Alert.alert(
+        am ? "ትክክለኛ ምትኬ አይደለም" : "Not an Elet backup",
+        am ? "ይህ ፋይል የዕለት ምትኬ አይደለም። ከዕለት የተላከ .json ፋይል ይምረጡ።" : "This file is not an Elet backup. Choose a .json file exported from Elet."
+      );
+      return;
+    } finally {
+      pauseAppLock(2000);
     }
+
+    Alert.alert(
+      am ? "ምትኬ መልስ" : "Restore backup",
+      am ? "ይህ አሁን ያለውን ውሂብ በምትኬው ይተካዋል። መቀጠል ይፈልጋሉ?" : "This replaces your current data with the backup. Continue?",
+      [
+        { text: am ? "ሰርዝ" : "Cancel", style: "cancel" },
+        {
+          text: am ? "መልስ" : "Restore",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await importBackupData(parsedData as Parameters<typeof importBackupData>[0]);
+              Alert.alert(am ? "ተመልሷል" : "Restored", am ? "ውሂብዎ ከምትኬው ተመልሷል።" : "Your data was restored from the backup.");
+            } catch {
+              Alert.alert(am ? "ስህተት" : "Restore failed", am ? "ምትኬውን መመለስ አልተቻለም። ውሂብዎ አልተለወጠም።" : "The backup could not be restored. Your data was not changed.");
+            }
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -627,7 +706,7 @@ export default function SettingsScreen() {
           icon="download"
           title={language === "am" ? "ውሂቤን ላክ" : "Export My Data"}
           detail={language === "am" ? "JSON ፋይል ወደ ሌላ መሣሪያ" : "Share a JSON backup file"}
-          onPress={() => { void handleExportData(); }}
+          onPress={handleExportData}
         />
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
         <SettingRow

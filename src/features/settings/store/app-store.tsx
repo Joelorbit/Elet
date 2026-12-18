@@ -224,6 +224,9 @@ export function sanitizeBackup(input: unknown): Partial<AppStateData> {
   for (const key of Object.keys(out) as (keyof AppStateData)[]) {
     if (out[key] === undefined) delete out[key];
   }
+  // A JSON file from another app has none of Elet's sections: refuse it rather
+  // than report a restore that changed nothing.
+  if (Object.keys(out).length === 0) throw new Error("Not an Elet backup");
   return out;
 }
 
@@ -841,9 +844,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       confessionTicks: data.confessionTicks ?? confessionTicks,
       intercessions: data.intercessions ?? intercessions,
     };
-    try {
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(dataToStore));
-    } catch {}
+    // Let the caller report a failed write instead of claiming success.
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(dataToStore));
   }, [preferences, prayers, readingPlans, fastingPreferences, spiritualFather, readingProgress, dailyPracticeDates, notes, confessionSessions, confessionTicks, intercessions]);
 
   const clearAllData = useCallback(async () => {
