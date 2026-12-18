@@ -36,8 +36,35 @@ object EletAlarmScheduler {
 
     private const val SNOOZE_ID_BASE = 800000
 
-    fun prefs(context: Context): SharedPreferences =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    @Volatile private var migratedToDeviceStorage = false
+
+    /**
+     * Alarm specs live in device-protected storage so they can be read right after a
+     * reboot, before the phone is first unlocked (direct boot), like the system clock.
+     * Specs written by older versions in credential storage are moved over once.
+     */
+    fun prefs(context: Context): SharedPreferences {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+            return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        }
+        val deviceContext = context.createDeviceProtectedStorageContext()
+        if (!migratedToDeviceStorage) {
+            synchronized(this) {
+                if (!migratedToDeviceStorage) {
+                    val userManager = context.getSystemService(Context.USER_SERVICE) as android.os.UserManager
+                    if (userManager.isUserUnlocked) {
+                        try {
+                            if (!deviceContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(KEY_SPECS)) {
+                                deviceContext.moveSharedPreferencesFrom(context, PREFS)
+                            }
+                        } catch (_: Exception) {}
+                        migratedToDeviceStorage = true
+                    }
+                }
+            }
+        }
+        return deviceContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    }
 
     fun language(context: Context): String =
         prefs(context).getString(KEY_LANGUAGE, "am") ?: "am"

@@ -98,6 +98,7 @@ function withAlarmReceiverManifest(config) {
       $: {
         'android:name': '.EletAlarmReceiver',
         'android:exported': 'false',
+        'android:directBootAware': 'true',
       },
     });
 
@@ -105,10 +106,12 @@ function withAlarmReceiverManifest(config) {
       $: {
         'android:name': '.EletBootReceiver',
         'android:exported': 'true',
+        'android:directBootAware': 'true',
       },
       'intent-filter': [
         {
           action: [
+            'android.intent.action.LOCKED_BOOT_COMPLETED',
             'android.intent.action.BOOT_COMPLETED',
             'android.intent.action.MY_PACKAGE_REPLACED',
             'android.intent.action.TIME_SET',
@@ -126,6 +129,7 @@ function withAlarmReceiverManifest(config) {
         'android:name': '.EletAlarmService',
         'android:exported': 'false',
         'android:foregroundServiceType': 'mediaPlayback',
+        'android:directBootAware': 'true',
       },
     });
 
@@ -133,6 +137,7 @@ function withAlarmReceiverManifest(config) {
       $: {
         'android:name': '.EletAlarmActivity',
         'android:exported': 'false',
+        'android:directBootAware': 'true',
         'android:showWhenLocked': 'true',
         'android:turnScreenOn': 'true',
         'android:excludeFromRecents': 'true',

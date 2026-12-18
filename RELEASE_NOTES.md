@@ -1,3 +1,16 @@
+Elet 2.1.4
+
+Alarms
+- After the phone restarts, prayer alarms ring even before you unlock it for the first time, like the system clock.
+
+Note
+- Open Elet once after installing. Android does not let a new app run until it has been opened, and alarms are set from inside the app.
+- Force stop in Android settings cancels all of an app's alarms until it is opened again.
+
+Requires Android 8.0 or newer. Updating keeps all your data.
+
+---
+
 Elet 2.1.3
 
 Backup and restore

@@ -55,6 +55,7 @@ class EletAlarmReceiver : BroadcastReceiver() {
 class EletBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
+            Intent.ACTION_LOCKED_BOOT_COMPLETED,
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,
@@ -64,8 +65,11 @@ class EletBootReceiver : BroadcastReceiver() {
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" -> {
                 try {
                     EletAlarmScheduler.armAll(context)
-                    EletHomeWidgetProvider.refreshAll(context)
                 } catch (_: Exception) {}
+                // The widget reads credential storage, which opens only after unlock.
+                if (intent.action != Intent.ACTION_LOCKED_BOOT_COMPLETED) {
+                    try { EletHomeWidgetProvider.refreshAll(context) } catch (_: Exception) {}
+                }
             }
         }
     }

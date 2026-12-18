@@ -1,20 +1,17 @@
 <div align="center">
 
-  <img src="assets/images/icon.png" width="80" height="80" alt="Elet Icon" />
+  <img src="assets/images/icon.png" width="80" height="80" alt="Elet icon" />
 
   # Elet • ዕለት
 
-  The Offline Spiritual Companion for the Ethiopian Orthodox Tewahedo Church  
-  *የኢትዮጵያ ኦርቶዶክስ ተዋሕዶ መንፈሳዊ ጓደኛ — 100% ከመስመር ውጭ የሚሠራ*
+  An offline companion for the Ethiopian Orthodox Tewahedo Church<br />
+  *የኢትዮጵያ ኦርቶዶክስ ተዋሕዶ መንፈሳዊ ጓደኛ፤ ያለ ኢንተርኔት ይሠራል*
 
   <br />
 
-  [![Latest Release](https://img.shields.io/github/v/release/Joelorbit/Elet?color=8E4424&label=Latest%20Release&logo=android)](https://github.com/Joelorbit/Elet/releases/latest)
-  [![All Releases](https://img.shields.io/badge/Releases-GitHub-gold.svg)](https://github.com/Joelorbit/Elet/releases)
+  [![Latest release](https://img.shields.io/github/v/release/Joelorbit/Elet?color=8E4424&label=Latest%20release&logo=android)](https://github.com/Joelorbit/Elet/releases/latest)
 
-  <br />
-
-  [⬇️ **Download Latest Release APK**](https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release.apk) • [📦 **All Releases**](https://github.com/Joelorbit/Elet/releases)
+  [**Download the latest APK**](https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release.apk) · [All releases](https://github.com/Joelorbit/Elet/releases)
 
 </div>
 
@@ -22,59 +19,60 @@
 
 ## Features
 
-- **24-Year Bahire Hasab (2018–2041 ዓ.ም.)**: Exact mathematical calculation of movable fasts and major feasts (*ዐቢይ ጾም፣ ትንሣኤ፣ ጾመ ነነዌ*).
-- **30 Monthly Tabots & Feasts**: Full 13-month calendar commemorations in bilingual Amharic and English.
-- **7 Canonical Prayer Hours (ሰዓታት)**: 3D Roller Time Picker, exact Android alarms, and liturgical chimes.
-- **Live Fasting Clock**: Real-time countdown to fast-breaking hours with canonical rules.
-- **81-Canon Scriptures**: Complete offline deuterocanon and daily verse reflections.
-- **Biometric Confession Sanctuary**: Device biometrics and credential fallback protect spiritual notes, examination points, and penance tracking.
-- **Android Home Widget**: Quick access to prayer hours, the calendar, and daily scripture from Android home screens.
-- **Pure Blank Slate**: Zero mock seed data; starts fresh at 0 days with unlit streak heatmap.
+- **Seven prayer hours (ሰዓታት)** with alarms that ring like the system clock: over the lock screen and other apps, after the app is swiped away, and after a reboot.
+- **Alarm and notification diagnostics** in Settings, with one-tap fixes for exact alarms, full-screen alarms, battery optimisation and vendor autostart, plus a 10-second test alarm.
+- **Bahire Hasab calendar (2018–2041 E.C.)**: movable fasts and feasts (ዐቢይ ጾም፣ ትንሣኤ፣ ጾመ ነነዌ), monthly commemorations and tabots, in Amharic and English.
+- **Fasting**: live countdown to the break-fast hour and the day of the current fast season.
+- **Scripture**: the 81-book canon offline, daily verse and reading plans.
+- **Private journal and confession preparation**, protected by fingerprint, face or the phone PIN.
+- **Practice tracking**: streaks with milestones and a weekly grace day, and an intercession list with a Sunday reminder.
+- **Home-screen widget**: today's date and feast, the next prayer hour with a live countdown, and the fast day.
+- **Backup and restore**: export a dated `.json` file to Downloads or share it; restore it on any phone.
+- **In-app updates**: downloads the APK for the phone's processor and opens the Android installer.
 
----
+Everything stays on the phone. There is no account and no server.
 
-## Download APK
+## Download
 
-Pre-built release build for Android (always dynamically links to the latest official release):
+| Who | File | Size |
+| :--- | :--- | :--- |
+| Every Android phone | [`Elet-Release.apk`](https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release.apk) | about 86 MB |
+| Most phones from 2017 on (64-bit) | [`Elet-Release-arm64-v8a.apk`](https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release-arm64-v8a.apk) | about 39 MB |
+| Older 32-bit phones | [`Elet-Release-armeabi-v7a.apk`](https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release-armeabi-v7a.apk) | about 32 MB |
+| Google Play upload | [`Elet-Release.aab`](https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release.aab) | |
 
-| Release | Architecture | Target Size | Direct Download Link |
-| :--- | :--- | :--- | :--- |
-| **All Android devices** | Universal APK | In-app updater and broad ABI support | [**⬇️ Download APK**](https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release.apk) |
-| **64-bit Android** | `arm64-v8a` | Smaller optimized APK | [**⬇️ Download APK**](https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release-arm64-v8a.apk) |
-| **32-bit Android** | `armeabi-v7a` | Per-device APK | [**⬇️ Download APK**](https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release-armeabi-v7a.apk) |
-| **Google Play** | Android App Bundle | Store optimized | [**Download AAB**](https://github.com/Joelorbit/Elet/releases/latest/download/Elet-Release.aab) |
+Requires Android 8.0 or newer. All APKs share one signature and version code, so any of them updates any other.
 
----
+### Alarms: what Android allows
 
-## Quickstart
+- Open Elet once after installing. Android does not let a newly installed app run anything until it has been opened, and the alarms are set from inside the app.
+- After that, alarms ring with Elet closed, swiped from recents, or after a restart, including before the phone is first unlocked.
+- **Force stop** in Android settings cancels every alarm of any app until it is opened again.
+- On Xiaomi, Oppo, Vivo, Realme, Huawei, Tecno and Infinix, allow Autostart and set battery to "No restrictions". Settings → Alarm diagnostics opens the right screen.
+
+## Development
 
 ```bash
-# Install dependencies
 npm install
-
-# Run test suite (334 tests)
-npm test
-
-# Start Expo development server
-npx expo start
-
-# Run on Android
-npx expo run:android
+npm test                 # liturgical engine and utility tests
+npx tsc --noEmit -p .    # type check
+npx expo run:android     # build and run on a device or emulator
 ```
 
----
+Native Android code lives in `native-android/` and is copied into the generated `android/` project by the config plugin `plugins/withAndroidAlarmOverlay.js` during `expo prebuild`. Do not edit `android/` directly.
 
-## Tech Stack
+## Releases
 
-- **Platform**: React Native 0.86 / Expo SDK 57 / Expo Router SDK 57
-- **Typography**: Lexend, Noto Sans Ethiopic, Outfit
-- **Security & Storage**: Local Authentication, AsyncStorage
-- **Notifications**: Expo Notifications with native Android channels and exact alarms
-- **Design**: Terracotta Sacred theme with dark and light mode support
+Pushing to `main` runs `.github/workflows/build-and-release.yml`. When `package.json` has a version with no GitHub release yet, CI builds the APKs and the App Bundle and publishes the release with `RELEASE_NOTES.md` as its notes. Keep the notes plain text: the app shows them as-is.
 
----
+To release: bump `version` in `package.json` and `app.json`, increase `android.versionCode` in `app.json`, add notes at the top of `RELEASE_NOTES.md`, and push.
 
-## License & Author
+The landing page in `landing/` always links to the latest release.
 
-Designed and built by [eyuel.me](https://eyuel.me).  
-All liturgical algorithms verified against Ethiopian Orthodox Tewahedo Church canonical records.
+## Stack
+
+React Native 0.86, Expo SDK 57, Expo Router. Kotlin for alarms, the alarm screen and the widget. AsyncStorage for app data and Local Authentication for the lock.
+
+## Author
+
+Designed and built by [eyuel.me](https://eyuel.me).
