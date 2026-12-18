@@ -1,11 +1,10 @@
-import React, { memo, useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
 
 import {
   AppText as Text,
   Card,
-  IconCircle,
   LucideIcon,
   Pill,
   useAppColors,
@@ -15,12 +14,7 @@ import {
   formatGregorianDate,
   gregorianToEthiopian,
 } from "@/src/features/liturgy/utils/calendar";
-import {
-  formatDateKey,
-  getMonthHeatmapData,
-  getYearHeatmapData,
-  type HeatmapDay,
-} from "@/src/features/streaks/utils/streaks";
+import { formatDateKey, getMonthHeatmapData, getYearHeatmapData } from "@/src/features/streaks/utils/streaks";
 import type { AppLanguage } from "@/src/types/app";
 
 interface SpiritualInsightGraphProps {

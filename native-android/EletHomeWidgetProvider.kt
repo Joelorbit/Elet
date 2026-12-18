@@ -19,7 +19,7 @@ import java.util.Locale
 /**
  * Home widget: today's Ethiopian date and feast, the next prayer hour with a live
  * countdown, the fast-season day, and shortcuts. The app hands over a snapshot that
- * covers the next two weeks, so the widget stays correct at midnight without the app
+ * covers the next two months, so the widget stays correct at midnight without the app
  * running. It refreshes itself at the next prayer hour and at midnight.
  */
 class EletHomeWidgetProvider : AppWidgetProvider() {

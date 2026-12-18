@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
-import { AppText as Text, Card, LucideIcon, useAppColors } from '@/src/theme/app-ui';
+import { AppText as Text, LucideIcon, useAppColors } from '@/src/theme/app-ui';
 import { EOTC_BIBLE_BOOKS, type BibleBook } from '@/src/features/bible/utils/bible-books';
 import type { AppLanguage } from '@/src/types/app';
 

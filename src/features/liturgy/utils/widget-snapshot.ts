@@ -14,7 +14,8 @@ import {
 import { formatFastProgress, getFastSeasonProgress } from "@/src/features/liturgy/utils/fast-progress";
 import { formatDateKey } from "@/src/features/streaks/utils/streaks";
 
-export const WIDGET_DAYS_AHEAD = 14;
+// Two months: the widget keeps showing the right date and feast even if Elet is not opened for weeks.
+export const WIDGET_DAYS_AHEAD = 60;
 
 /** Feast or commemoration title for a day, in the same order of precedence as the Today screen. */
 export function feastTitleForDate(date: Date, language: "am" | "en"): string {

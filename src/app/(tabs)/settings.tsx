@@ -4,8 +4,8 @@ import { cacheDirectory, writeAsStringAsync, readAsStringAsync, EncodingType, St
 import { shareAsync } from "expo-sharing";
 import { getDocumentAsync } from "expo-document-picker";
 import * as Clipboard from "expo-clipboard";
-import React, { useState } from "react";
-import { Alert, Platform, Pressable, Share, StyleSheet, Switch, View } from "react-native";
+import { useState } from "react";
+import { Alert, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { router } from "expo-router";
 import * as Linking from "expo-linking";
 import * as Haptics from "expo-haptics";
@@ -25,6 +25,7 @@ import {
   useAppColors,
 } from "@/src/theme/app-ui";
 import { sanitizeBackup, useAppStore } from "@/src/features/settings/store/app-store";
+import { saveFileToDownloads } from "@/src/shared/utils/native-alarm";
 import { translate } from "@/src/shared/utils/i18n";
 import { promptUpdateCheck, type ReleaseInfo } from "@/src/shared/utils/update-checker";
 import { authenticateDevice, pauseAppLock } from "@/src/features/auth/hooks/use-app-lock";
@@ -182,8 +183,21 @@ export default function SettingsScreen() {
     updatePreferences({ lastBackupAt: new Date().toISOString() });
   };
 
-  // Android: the user picks a folder such as Downloads and the file is written there.
+  // Android 10+: written straight into Downloads. Older Android: the user picks a folder.
   const saveBackupToFolder = async () => {
+    const json = buildBackupJson();
+    const savedName = await saveFileToDownloads(`${backupFileName()}.json`, json, "application/json");
+    if (savedName) {
+      updatePreferences({ lastBackupAt: new Date().toISOString() });
+      Alert.alert(
+        am ? "ምትኬ ተቀምጧል" : "Backup saved",
+        am
+          ? `${savedName} በስልክዎ «Downloads» አቃፊ ተቀምጧል። ለመመለስ «ምትኬ መልስ» ን ይጫኑና ይህን ፋይል ይምረጡ።`
+          : `${savedName} is in your phone's Downloads folder. To restore it, tap "Restore backup" and choose this file.`
+      );
+      return;
+    }
+
     pauseAppLock(10 * 60 * 1000);
     let permission;
     try {
@@ -197,7 +211,7 @@ export default function SettingsScreen() {
       backupFileName(),
       "application/json"
     );
-    await writeAsStringAsync(fileUri, buildBackupJson(), { encoding: EncodingType.UTF8 });
+    await writeAsStringAsync(fileUri, json, { encoding: EncodingType.UTF8 });
     updatePreferences({ lastBackupAt: new Date().toISOString() });
     Alert.alert(
       am ? "ምትኬ ተቀምጧል" : "Backup saved",
@@ -217,11 +231,13 @@ export default function SettingsScreen() {
     }
     Alert.alert(
       am ? "ምትኬ ውሰድ" : "Export backup",
-      am ? "ምትኬውን በስልክዎ አቃፊ (ለምሳሌ Downloads) ያስቀምጡ ወይም ያጋሩ።" : "Save the backup to a folder on your phone, such as Downloads, or share it.",
+      am
+        ? "ምትኬውን በስልክዎ «Downloads» አቃፊ ያስቀምጡ ወይም ያጋሩ።\n\nምትኬው የንስሐ ማስታወሻዎችዎን ጨምሮ ሁሉንም ውሂብዎን በግልጽ ጽሑፍ ይይዛል። ለሌሎች አያጋሩት።"
+        : "Save the backup in your phone's Downloads folder, or share it.\n\nThe file holds all your data in plain text, confession notes included. Keep it private.",
       [
         { text: am ? "ሰርዝ" : "Cancel", style: "cancel" },
         { text: am ? "አጋራ" : "Share", onPress: run(shareBackup) },
-        { text: am ? "በአቃፊ አስቀምጥ" : "Save to folder", onPress: run(saveBackupToFolder) },
+        { text: am ? "በDownloads አስቀምጥ" : "Save to Downloads", onPress: run(saveBackupToFolder) },
       ]
     );
   };

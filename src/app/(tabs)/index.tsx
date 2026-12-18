@@ -1,4 +1,3 @@
-import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -21,7 +20,6 @@ import {
   FastingTimerWidget,
   SpiritualProgressWidget,
 } from "@/src/features/liturgy/components/orthodox-widgets";
-import { StreakHeatmap } from "@/src/features/streaks/components/streak-heatmap";
 import { useAppStore, useTodayKey } from "@/src/features/settings/store/app-store";
 import {
   formatEthiopianDate,

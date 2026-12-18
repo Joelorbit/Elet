@@ -20,6 +20,7 @@ function withAlarmFiles(config) {
         'EletAlarmReceiver.kt',
         'EletAlarmService.kt',
         'EletAlarmActivity.kt',
+        'EletAlarmView.kt',
         'EletAlarmModule.kt',
         'EletAlarmPackage.kt',
         'EletHomeWidgetProvider.kt',

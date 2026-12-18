@@ -1,3 +1,39 @@
+Elet 2.1.5
+
+Alarms
+- When an alarm rings while you are using another app, it now fills the whole screen with Begin prayer, Snooze and Dismiss, like the system clock. This needs "Display over other apps", which Alarm & Notification Diagnostics now asks for.
+- When the phone is locked or the screen is off, the alarm opens over the lock screen as before.
+- When Elet itself is open, the alarm screen now opens too. Before, it only showed a notification.
+- The Test button in the alarm time picker now rings the real alarm in 10 seconds. Before, it only showed a preview inside the app.
+- Removed the vibration switch and ringtone choice from the alarm time picker. They did nothing: every alarm rings the church bell and vibrates.
+- Diagnostics now warns when the alarm volume is muted or very low, and raises it with one tap.
+- If alarms are set but Android would stop them from ringing or filling the screen, Elet asks for the missing permission when it opens. Choose Later to be asked again in three days.
+- On Xiaomi, Redmi and POCO phones, Diagnostics opens the screen for "Display pop-up windows while running in the background" and "Show on lock screen".
+
+Sharing
+- Sharing a verse or today's feast now sends a picture card. If a picture cannot be made, the text is shared instead.
+
+Backup
+- Save to Downloads now writes the backup straight into the phone's Downloads folder on Android 10 and newer, without asking for a folder.
+- The export dialog says that the backup holds your confession notes in plain text, so keep it private.
+
+Widget
+- The home-screen widget now keeps the right date and feast for two months without opening Elet. Before, it was two weeks.
+
+Fixes
+- The confession section no longer asks for your fingerprint when App lock is set to None.
+- Removed the claim that confession notes are encrypted. They are kept only on your phone, behind the lock you choose.
+- Notes marked Sensitive now hide their text in the notes list.
+- A custom reading's theme now shows in English as well as Amharic.
+
+Note
+- Open Elet once after installing. Android does not let a new app run until it has been opened, and alarms are set from inside the app.
+- Force stop in Android settings cancels all of an app's alarms until it is opened again.
+
+Requires Android 8.0 or newer. Updating keeps all your data.
+
+---
+
 Elet 2.1.4
 
 Alarms

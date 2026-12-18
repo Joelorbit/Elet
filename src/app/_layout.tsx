@@ -5,6 +5,7 @@ import { Platform, StyleSheet, View, ActivityIndicator } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as SplashScreen from "expo-splash-screen";
 import { isNativeAlarmAvailable } from "@/src/shared/utils/native-alarm";
+import { useAlarmPermissionNudge } from "@/src/features/settings/hooks/use-alarm-permission-nudge";
 import {
   useFonts,
   Outfit_400Regular,
@@ -112,6 +113,7 @@ function WebContainer({ children }: { children: React.ReactNode }) {
 function MainAppShell() {
   const { isLocked, isAuthenticating, authenticate, lastError } = useAppLock();
   const { preferences } = useAppStore();
+  useAlarmPermissionNudge(preferences.language, !isLocked && !!preferences.onboardingComplete);
   const [activeAlarm, setActiveAlarm] = React.useState<{
     titleAm: string;
     titleEn: string;

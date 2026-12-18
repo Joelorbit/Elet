@@ -1,11 +1,7 @@
 import {
   daysInEthiopianMonth,
   ethiopianToGregorian,
-  getEthiopianFastForDate,
-  getEthiopianMonths,
-  getMovableFeastForDate,
   gregorianToEthiopian,
-  isFastingDay,
   isLeapEthiopianYear,
 } from "../src/features/liturgy/utils/calendar";
 import { YEBEALAT_MAWECHA_2018_2041 } from "../src/features/liturgy/utils/yebealat-mawecha";
@@ -14,7 +10,6 @@ import {
   CANONICAL_BOOKS,
   dailyBibleReferences,
   getRandomBibleVerse,
-  getDailyBibleReference,
   type BibleCategory,
 } from "../src/features/bible/utils/daily-bible";
 import { calculatePracticeStreak, formatDateKey, getMonthHeatmapData } from "../src/features/streaks/utils/streaks";
@@ -260,7 +255,7 @@ const snapPrayers = [
   { id: "c", title: { am: "ሌላ", en: "Other" }, timeLabel: { am: "", en: "" }, completedDates: [], custom: true },
 ];
 const snap = buildWidgetSnapshot(snapPrayers, "en", new Date(2026, 11, 17));
-assert(Object.keys(snap.days).length === WIDGET_DAYS_AHEAD, "Widget snapshot covers two weeks");
+assert(Object.keys(snap.days).length === WIDGET_DAYS_AHEAD, "Widget snapshot covers two months");
 assert(snap.days["2026-12-17"].date.en.includes("E.C."), "Widget snapshot carries the Ethiopian date");
 assert(snap.prayers.length === 1 && snap.prayers[0].en === "Terce", "Widget lists only enabled prayers with a time");
 const lentSnap = buildWidgetSnapshot([], "am", ethiopianToGregorian({ year: 2018, month: YEBEALAT_MAWECHA_2018_2041[2018].abiyTsome.month, day: YEBEALAT_MAWECHA_2018_2041[2018].abiyTsome.day }));

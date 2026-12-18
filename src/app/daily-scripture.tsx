@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 
@@ -24,6 +24,8 @@ import {
 } from "@/src/features/bible/utils/daily-bible";
 import { translate } from "@/src/shared/utils/i18n";
 import { pauseAppLock } from "@/src/features/auth/hooks/use-app-lock";
+import { useShareCard } from "@/src/shared/components/share-card";
+import { formatEthiopianDate, gregorianToEthiopian } from "@/src/features/liturgy/utils/calendar";
 
 const categories: Array<{ id: BibleCategory; labelEn: string; labelAm: string }> = [
   { id: "all", labelEn: "All 81 Books", labelAm: "81ዱ መጻሕፍት" },
@@ -56,15 +58,23 @@ export default function DailyScriptureScreen() {
     setRandomVerse(getRandomBibleVerse(language, selectedCategory));
   };
 
+  const { shareCard, shareCardElement } = useShareCard();
+
   const handleShare = async (ref: string, verseText: string) => {
-    pauseAppLock(3500);
+    // The share sheet can stay open a while; keep the app lock away until it closes.
+    pauseAppLock(10 * 60 * 1000);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    try {
-      await Share.share({
-        message: `«${verseText}»\n— ${ref} (ዕለት • Elet App)`,
+    await shareCard(
+      {
+        language,
+        eyebrow: formatEthiopianDate(gregorianToEthiopian(new Date()), language),
         title: ref,
-      });
-    } catch {}
+        body: verseText,
+        quote: true,
+      },
+      `«${verseText}»\n— ${ref} (ዕለት • Elet)`
+    );
+    pauseAppLock(2000);
   };
 
   return (
@@ -102,7 +112,7 @@ export default function DailyScriptureScreen() {
             onPress={() => handleShare(featuredVerse.referenceText, featuredVerse.verseText)}
             style={{ padding: 4 }}
           >
-            <LucideIcon name="download" size={18} color={colors.primary} strokeWidth={2.2} />
+            <LucideIcon name="share" size={18} color={colors.primary} strokeWidth={2.2} />
           </Pressable>
         </View>
 
@@ -178,8 +188,10 @@ export default function DailyScriptureScreen() {
                   hitSlop={8}
                   onPress={() => handleShare(refText, bodyText)}
                   style={{ padding: 6 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={language === "am" ? "ጥቅሱን አጋራ" : "Share verse"}
                 >
-                  <LucideIcon name="download" size={16} color={colors.muted} strokeWidth={2.2} />
+                  <LucideIcon name="share" size={16} color={colors.muted} strokeWidth={2.2} />
                 </Pressable>
               </View>
               <Text style={[styles.verseBody, { color: colors.text }]}>
@@ -189,6 +201,7 @@ export default function DailyScriptureScreen() {
           );
         })}
       </View>
+      {shareCardElement}
     </AppScreen>
   );
 }

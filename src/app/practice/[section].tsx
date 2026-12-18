@@ -1,5 +1,5 @@
 import { RollerTimePickerModal } from "@/src/shared/components/roller-time-picker";
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -24,7 +24,7 @@ import { FastingTimerWidget } from "@/src/features/liturgy/components/orthodox-w
 import { ScriptureRefPicker } from "@/src/features/bible/components/scripture-ref-picker";
 import { authenticateBiometrics } from "@/src/features/auth/hooks/use-app-lock";
 import { formatDateKey } from "@/src/features/streaks/utils/streaks";
-import type { ConfessionSession, ConfessionTick } from "@/src/types/app";
+import type { ConfessionSession } from "@/src/types/app";
 
 /** parseInt that keeps 0 (12 AM, :00) instead of treating it as missing. */
 function intOr(value: string | number | undefined, fallback: number): number {
@@ -83,8 +83,7 @@ export default function PracticeSectionScreen() {
   const [showReadingTimePicker, setShowReadingTimePicker] = useState(false);
   const [readingTitleAm, setReadingTitleAm] = useState("");
   const [readingTitleEn, setReadingTitleEn] = useState("");
-  const [readingThemeAm, setReadingThemeAm] = useState("የግል ንባብ");
-  const [readingThemeEn, setReadingThemeEn] = useState("Custom Reading");
+  const [readingTheme, setReadingTheme] = useState("");
   const [readingRef, setReadingRef] = useState("");
   const [showScripturePicker, setShowScripturePicker] = useState(false);
   const [readingHour, setReadingHour] = useState("8");
@@ -103,8 +102,12 @@ export default function PracticeSectionScreen() {
   const [fastNotes, setFastNotes] = useState("");
 
   // Confession form state
+  // Confession notes stay behind a fingerprint/PIN unless the user turned all locks off.
   const isLockRequired = preferences.appLockMode === "confession" || preferences.appLockMode === "app";
-  const [confessionLocked, setConfessionLocked] = useState(true);
+  const [confessionLocked, setConfessionLocked] = useState(isLockRequired);
+  useEffect(() => {
+    setConfessionLocked(isLockRequired);
+  }, [isLockRequired]);
   const [confessionTab, setConfessionTab] = useState<"notes" | "ticks" | "penance">("notes");
 
   // Confession Notes CRUD state
@@ -150,8 +153,8 @@ export default function PracticeSectionScreen() {
     addCustomReading({
       titleAm: readingTitleAm.trim() || readingTitleEn.trim() || readingRef.trim(),
       titleEn: readingTitleEn.trim() || readingTitleAm.trim() || readingRef.trim(),
-      themeAm: readingThemeAm.trim() || "የግል ንባብ",
-      themeEn: readingThemeEn.trim() || "Custom Reading",
+      themeAm: readingTheme.trim() || "የግል ንባብ",
+      themeEn: readingTheme.trim() || "Custom Reading",
       reference: readingRef.trim() || "Holy Scripture",
       hour: intOr(readingHour, 8),
       minute: intOr(readingMinute, 0),
@@ -473,8 +476,8 @@ export default function PracticeSectionScreen() {
               onClose={() => setShowScripturePicker(false)}
             />
             <AppTextInput
-              value={readingThemeAm}
-              onChangeText={setReadingThemeAm}
+              value={readingTheme}
+              onChangeText={setReadingTheme}
               placeholder={language === "am" ? "ጭብጥ (ለምሳሌ፡ ወንጌል / ጥበብ)..." : "Theme..."}
             />
 
@@ -824,7 +827,7 @@ export default function PracticeSectionScreen() {
             {t("confession")}
           </Text>
         </View>
-        {!confessionLocked && (
+        {isLockRequired && !confessionLocked && (
           <IconButton
             icon="lock"
             accessibilityLabel="Lock Confession"
@@ -844,11 +847,11 @@ export default function PracticeSectionScreen() {
             <Text style={{ fontSize: 13, color: colors.muted, textAlign: "center", lineHeight: 18 }}>
               {language === "am"
                 ? "የግል የንስሐ ማስታወሻዎችዎና ነጥቦችዎ በምስጢር ተቆልፈዋል። ለመክፈት በጣት አሻራ ወይም በይለፍ ቃል ያረጋግጡ።"
-                : "Your confession reflection notes, sins, and personal checklist are safely encrypted. Authenticate to view."}
+                : "Your confession notes and checklist are locked. Unlock with your fingerprint, face or phone PIN."}
             </Text>
           </View>
           <PrimaryButton
-            label={language === "am" ? "በጣት አሻራ / በይለፍ ቃል ክፈት" : "Unlock with Biometrics"}
+            label={language === "am" ? "በጣት አሻራ / በይለፍ ቃል ክፈት" : "Unlock"}
             icon="lock-open"
             onPress={handleUnlockConfession}
           />
@@ -865,7 +868,7 @@ export default function PracticeSectionScreen() {
                     {language === "am" ? "የተከፈተ የንስሐ ዝግጅት" : "Confession Vault Active"}
                   </Text>
                   <Text style={{ fontSize: 11, color: colors.muted }}>
-                    {language === "am" ? "100% በመሣሪያዎ ብቻ ይቀመጣል" : "100% Local & Encrypted"}
+                    {language === "am" ? "በዚህ ስልክ ላይ ብቻ ይቀመጣል" : "Kept only on this phone"}
                   </Text>
                 </View>
               </View>
@@ -1046,7 +1049,7 @@ export default function PracticeSectionScreen() {
                   <Text style={{ fontSize: 12, color: colors.muted, textAlign: "center", lineHeight: 18 }}>
                     {language === "am"
                       ? "የንስሐ ማስታወሻዎችዎ እዚህ በመሣሪያዎ ብቻ በምስጢር ይቀመጣሉ። አዲስ ማስታወሻ ለመጻፍ ከላይ ያለውን ይጫኑ።"
-                      : "Your private journal entries stay encrypted on your phone. Tap above to write."}
+                      : "Your confession notes stay private, only on this phone. Tap above to write one."}
                   </Text>
                 </Card>
               ) : (

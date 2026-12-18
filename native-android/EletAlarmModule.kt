@@ -2,11 +2,15 @@ package me.eyuel.elet
 
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.PowerManager
+import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.facebook.react.bridge.Promise
@@ -66,6 +70,49 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
             promise.resolve(true)
         } catch (e: Exception) {
             promise.reject("INSTALL_ERROR", e.message ?: "Could not open the Android installer.", e)
+        }
+    }
+
+    /**
+     * Writes a file straight into the public Downloads folder through MediaStore, which
+     * needs no storage permission on Android 10+. Resolves the file name actually used
+     * (Android adds " (1)" when the name is taken), or null below Android 10, where the
+     * caller lets the user pick a folder instead.
+     */
+    @ReactMethod
+    fun saveToDownloads(fileName: String, content: String, mimeType: String, promise: Promise) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            promise.resolve(null)
+            return
+        }
+        try {
+            val resolver = context.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw java.io.IOException("Downloads is not available")
+            try {
+                val stream = resolver.openOutputStream(uri) ?: throw java.io.IOException("Could not open the file")
+                stream.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+                values.clear()
+                values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+            } catch (e: Exception) {
+                try { resolver.delete(uri, null, null) } catch (_: Exception) {}
+                throw e
+            }
+            val saved = try {
+                resolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+            } catch (_: Exception) { null }
+            promise.resolve(saved ?: fileName)
+        } catch (e: Exception) {
+            promise.reject("SAVE_ERROR", e.message ?: "Could not save to Downloads.", e)
         }
     }
 
@@ -147,6 +194,12 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
         map.putBoolean("batteryUnrestricted", isIgnoringBatteryOptimizations())
         map.putBoolean("notificationsEnabled", notificationsEnabled())
         map.putBoolean("hasAutostartScreen", hasVendorBackgroundManager())
+        map.putBoolean("hasPopupPermissionScreen", isXiaomiFamily())
+        try {
+            val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            map.putInt("alarmVolume", audio.getStreamVolume(AudioManager.STREAM_ALARM))
+            map.putInt("alarmVolumeMax", audio.getStreamMaxVolume(AudioManager.STREAM_ALARM))
+        } catch (_: Exception) {}
         map.putString("manufacturer", Build.MANUFACTURER ?: "")
         map.putInt("sdk", Build.VERSION.SDK_INT)
         promise.resolve(map)
@@ -188,6 +241,26 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
         ).any { maker.contains(it) }
     }
 
+    private fun isXiaomiFamily(): Boolean {
+        val maker = (Build.MANUFACTURER ?: "").lowercase()
+        return listOf("xiaomi", "redmi", "poco").any { maker.contains(it) }
+    }
+
+    /** Raises a muted or very quiet alarm volume to 70% and shows the system volume bar. */
+    @ReactMethod
+    fun raiseAlarmVolume(promise: Promise) {
+        try {
+            val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val max = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            val target = maxOf(audio.getStreamVolume(AudioManager.STREAM_ALARM), Math.ceil(max * 0.7).toInt())
+            audio.setStreamVolume(AudioManager.STREAM_ALARM, target, AudioManager.FLAG_SHOW_UI)
+            promise.resolve(audio.getStreamVolume(AudioManager.STREAM_ALARM) > 0)
+        } catch (e: Exception) {
+            // Some phones refuse volume changes during Do Not Disturb: open sound settings instead.
+            promise.resolve(startFirst(Intent(Settings.ACTION_SOUND_SETTINGS)))
+        }
+    }
+
     private fun startFirst(vararg intents: Intent): Boolean {
         for (intent in intents) {
             try {
@@ -222,6 +295,28 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
     fun openOverlaySettings(promise: Promise) {
         promise.resolve(
             startFirst(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri()), appDetails())
+        )
+    }
+
+    /**
+     * Xiaomi, Redmi and POCO phones hide two more switches an alarm needs: "Display pop-up
+     * windows while running in the background" and "Show on lock screen". Both live on
+     * the MIUI / HyperOS permission editor for the app.
+     */
+    @ReactMethod
+    fun openPopupPermissionSettings(promise: Promise) {
+        val pkg = context.packageName
+        promise.resolve(
+            startFirst(
+                Intent("miui.intent.action.APP_PERM_EDITOR")
+                    .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+                    .putExtra("extra_pkgname", pkg),
+                Intent("miui.intent.action.APP_PERM_EDITOR")
+                    .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.AppPermissionsEditorActivity")
+                    .putExtra("extra_pkgname", pkg),
+                Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", pkg),
+                appDetails()
+            )
         )
     }
 

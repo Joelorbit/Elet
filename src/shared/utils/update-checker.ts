@@ -1,4 +1,4 @@
-import { Alert, Platform } from "react-native";
+import { Alert } from "react-native";
 import * as Device from "expo-device";
 import * as Linking from "expo-linking";
 import appJson from "@/app.json";

@@ -104,7 +104,6 @@ export function getMonthHeatmapData(
   prayerCompletedDates: string[][] = []
 ): HeatmapDay[] {
   const result: HeatmapDay[] = [];
-  const daysInMonth = 30; // Ethiopian standard liturgical month view (30 days)
 
   for (let i = 29; i >= 0; i--) {
     const d = new Date(centerDate);

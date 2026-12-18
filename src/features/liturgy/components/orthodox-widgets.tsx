@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Pressable, Share, StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
 import { IconCircle, LucideIcon, Pill, ProgressRing, Text, useAppColors } from "@/src/theme/app-ui";
@@ -28,6 +28,8 @@ import {
 } from "@/src/features/streaks/utils/streaks";
 import { formatFastProgress, getFastSeasonProgress } from "@/src/features/liturgy/utils/fast-progress";
 import type { AppLanguage, PenanceItem, PrayerRoutine } from "@/src/types/app";
+import { useShareCard } from "@/src/shared/components/share-card";
+import { pauseAppLock } from "@/src/features/auth/hooks/use-app-lock";
 
 interface DailyCommemorationWidgetProps {
   language: AppLanguage;
@@ -58,13 +60,21 @@ export function DailyCommemorationWidget({ language, date = new Date() }: DailyC
     ? localizedAnnualFeastSignificance(annualFeast, language)
     : commemoration?.description?.[language] || dailyReflection[language];
 
-  const shareFeast = () => {
+  const { shareCard, shareCardElement } = useShareCard();
+
+  const shareFeast = async () => {
     const header = formatEthiopianDate(ethDate, language);
     const footer = language === "am" ? "— በዕለት መተግበሪያ" : "— shared from Elet";
-    void Share.share({ message: `☩ ${feastTitle}\n${header}\n\n${feastDetail}\n\n${footer}` }).catch(() => {});
+    pauseAppLock(10 * 60 * 1000);
+    await shareCard(
+      { language, eyebrow: header, title: feastTitle, body: feastDetail },
+      `☩ ${feastTitle}\n${header}\n\n${feastDetail}\n\n${footer}`
+    );
+    pauseAppLock(2000);
   };
 
   return (
+    <>
     <Pressable
       onPress={() => router.push("/(tabs)/calendar" as never)}
       style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}
@@ -102,7 +112,7 @@ export function DailyCommemorationWidget({ language, date = new Date() }: DailyC
         <View style={[styles.footerRow, { borderTopColor: colors.border }]}>
           <Text style={[styles.gregDate, { color: colors.muted }]}>{formatGregorianDate(date, language)}</Text>
           <Pressable
-            onPress={shareFeast}
+            onPress={() => void shareFeast()}
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel={language === "am" ? "የዕለቱን በዓል አጋራ" : "Share today's feast"}
@@ -120,6 +130,8 @@ export function DailyCommemorationWidget({ language, date = new Date() }: DailyC
         </View>
       </Card>
     </Pressable>
+    {shareCardElement}
+    </>
   );
 }
 

@@ -1,27 +1,24 @@
-import React, { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import {
+  Alert,
   Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   View,
 } from "react-native";
 import * as Haptics from "expo-haptics";
-import { LucideIcon, type IconName } from "@/src/shared/components/icons";
+import { LucideIcon } from "@/src/shared/components/icons";
 import { useAppColors } from "@/src/theme/theme-provider";
-import { AppText as Text, Card, Pill } from "@/src/theme/app-ui";
-import { sendTestNotificationNow } from "@/src/features/settings/utils/reminders";
-import { FullscreenAlarmModal } from "@/src/features/liturgy/components/fullscreen-alarm";
+import { AppText as Text, Card } from "@/src/theme/app-ui";
+import { scheduleTestAlarmInSeconds, sendTestNotificationNow } from "@/src/features/settings/utils/reminders";
 import type { AppLanguage } from "@/src/types/app";
 
 export interface RollerTimeValue {
   hour24: number;
   minute: number;
   mode?: "full_alarm" | "notification_only";
-  vibrate?: boolean;
-  soundType?: "sacred_chime" | "church_bell" | "gentle_morning";
   repeatDays?: number[]; // 0 = Sun, 1 = Mon ...
 }
 
@@ -37,8 +34,6 @@ interface RollerTimePickerModalProps {
   onSave: (value: RollerTimeValue) => void;
   onClose: () => void;
 }
-
-const ITEM_HEIGHT = 46;
 
 import { calculateAlarmCountdown } from "@/src/shared/utils/alarm-countdown";
 export { calculateAlarmCountdown };
@@ -68,11 +63,8 @@ export function RollerTimePickerModal({
 
   // Additional Alarm Options
   const [alarmMode, setAlarmMode] = useState<"full_alarm" | "notification_only">(initialMode ?? "full_alarm");
-  const [showFullscreenAlarmTest, setShowFullscreenAlarmTest] = useState(false);
-  const [vibrateEnabled, setVibrateEnabled] = useState(true);
   const [repeatType, setRepeatType] = useState<"everyday" | "weekdays" | "weekends" | "once_a_week">("everyday");
   const [weeklyDay, setWeeklyDay] = useState<number>(new Date().getDay());
-  const [soundType, setSoundType] = useState<"sacred_chime" | "church_bell" | "gentle_morning">("sacred_chime");
 
   useEffect(() => {
     if (visible) {
@@ -123,8 +115,6 @@ export function RollerTimePickerModal({
       hour24: current24Hour,
       minute: selectedMinute,
       mode: alarmMode,
-      vibrate: vibrateEnabled,
-      soundType,
       repeatDays,
     });
     onClose();
@@ -152,11 +142,6 @@ export function RollerTimePickerModal({
   const cycleMinute = (direction: "up" | "down") => {
     void Haptics.selectionAsync().catch(() => {});
     setTotalMinutes(timeRef.current + (direction === "up" ? -1 : 1));
-  };
-
-  const togglePeriod = () => {
-    void Haptics.selectionAsync().catch(() => {});
-    setSelectedPeriod((prev) => (prev === "AM" ? "PM" : "AM"));
   };
 
   // Cylinder roller helper values
@@ -500,102 +485,62 @@ export function RollerTimePickerModal({
               </ScrollView>
             </Card>
 
-            {/* Drill-down Menus & Toggles Card */}
+            {/* Test: rings the real alarm (or sends a real notification) in a few seconds. */}
             <Card style={{ backgroundColor: colors.surface, borderColor: colors.border, padding: 14, gap: 14 }}>
-              {/* Vibration Toggle */}
-              <View style={styles.settingRow}>
-                <View style={styles.settingLabelWrap}>
-                  <LucideIcon name="sparkle" size={18} color={colors.primary} />
-                  <View>
-                    <Text tone="title" style={[styles.settingTitle, { color: colors.text }]}>
-                      {language === "am" ? "ንዝረት (Vibration)" : "Vibrations"}
-                    </Text>
-                    <Text style={[styles.settingSub, { color: colors.muted }]}>
-                      {language === "am" ? "ደወሉ ሲደርስ በንዝረት ያሳውቃል" : "Haptic pulse with prayer bell"}
-                    </Text>
-                  </View>
-                </View>
-                <Switch
-                  value={vibrateEnabled}
-                  onValueChange={setVibrateEnabled}
-                  trackColor={{ false: colors.border, true: colors.primary }}
-                  thumbColor="#FFFFFF"
-                />
-              </View>
-
-              <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-              {/* Sound / Ringtone Selection */}
               <View style={styles.settingRow}>
                 <View style={styles.settingLabelWrap}>
                   <LucideIcon name="church" size={18} color={colors.gold} />
-                  <View>
+                  <View style={{ flexShrink: 1 }}>
                     <Text tone="title" style={[styles.settingTitle, { color: colors.text }]}>
-                      {language === "am" ? "የደወል ዜማ" : "Ringtone / Chime"}
+                      {alarmMode === "full_alarm"
+                        ? language === "am" ? "የቤተ ክርስቲያን ደወል" : "Church bell"
+                        : language === "am" ? "የማሳወቂያ ድምፅ" : "Notification sound"}
                     </Text>
                     <Text style={[styles.settingSub, { color: colors.muted }]}>
-                      {soundType === "sacred_chime"
+                      {alarmMode === "full_alarm"
                         ? language === "am"
-                          ? "የቤተክርስቲያን ቃጭል (Sacred Chime)"
-                          : "Sacred Orthodox Chime"
-                        : soundType === "church_bell"
-                        ? language === "am"
-                          ? "የደብር ደወል (Church Bell)"
-                          : "Cathedral Bell"
+                          ? "በደወል ድምፅ መጠን ይደውላል፣ ይንዘረዘራል።"
+                          : "Rings at alarm volume and vibrates."
                         : language === "am"
-                        ? "ለስላሳ የጠዋት ዜማ"
-                        : "Gentle Morning Tone"}
+                          ? "በማሳወቂያ ድምፅ መጠን"
+                          : "Plays at notification volume."}
                     </Text>
                   </View>
                 </View>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <Pressable
-                    onPress={async () => {
-                      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-                      if (alarmMode === "full_alarm") {
-                        setShowFullscreenAlarmTest(true);
-                      } else {
-                        await sendTestNotificationNow(language);
-                      }
-                    }}
-                    style={[styles.previewButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  >
-                    <LucideIcon name={alarmMode === "full_alarm" ? "bell-ring" : "bell"} size={14} color={colors.primary} />
-                    <Text tone="label" style={{ fontSize: 11, fontWeight: "800", color: colors.primary }}>
-                      {language === "am" ? "ሙከራ" : "Test"}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => {
-                      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                      setSoundType((prev) =>
-                        prev === "sacred_chime"
-                          ? "church_bell"
-                          : prev === "church_bell"
-                          ? "gentle_morning"
-                          : "sacred_chime"
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={async () => {
+                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                    if (alarmMode === "full_alarm") {
+                      const ok = await scheduleTestAlarmInSeconds(10, language);
+                      Alert.alert(
+                        ok
+                          ? language === "am" ? "የሙከራ ደወል በ10 ሰከንድ" : "Test alarm in 10 seconds"
+                          : language === "am" ? "ደወሉ አልተያዘም" : "Could not schedule",
+                        ok
+                          ? language === "am"
+                            ? "አሁን ስልኩን ይቆልፉ፣ ወይም ወደ ሌላ መተግበሪያ ይሂዱ። ደወሉ ይደውልና ሙሉ ገጹን ይሸፍናል።"
+                            : "Now lock the phone or open another app. The alarm will ring and fill the screen."
+                          : language === "am"
+                            ? "የጎደለውን ለማየት በቅንብሮች ውስጥ «የደወልና ማሳወቂያ ፍተሻ ሥርዓት» ን ይክፈቱ።"
+                            : "Open \"Alarm & Notification Diagnostics\" in Settings to see what is missing."
                       );
-                    }}
-                    style={styles.drillDownButton}
-                  >
-                    <LucideIcon name="chevron-right" size={18} color={colors.primary} strokeWidth={2.4} />
-                  </Pressable>
-                </View>
+                    } else {
+                      await sendTestNotificationNow(language);
+                    }
+                  }}
+                  style={[styles.previewButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                >
+                  <LucideIcon name={alarmMode === "full_alarm" ? "bell-ring" : "bell"} size={14} color={colors.primary} />
+                  <Text tone="label" style={{ fontSize: 11, fontWeight: "800", color: colors.primary }}>
+                    {language === "am" ? "ሙከራ" : "Test"}
+                  </Text>
+                </Pressable>
               </View>
-
             </Card>
           </ScrollView>
         </View>
       </View>
-      <FullscreenAlarmModal
-        visible={showFullscreenAlarmTest}
-        onClose={() => setShowFullscreenAlarmTest(false)}
-        language={language}
-        titleAm={title || (language === "am" ? "የጸሎት ሰዓት ደርሷል" : "Canonical Prayer Time")}
-        titleEn={title || "Canonical Prayer Time"}
-        subtitleAm={language === "am" ? "የሙከራ ደወል በተሳካ ሁኔታ እየሠራ ነው" : "Test alarm is working properly"}
-        subtitleEn="Test alarm is working properly"
-      />
     </Modal>
   );
 }

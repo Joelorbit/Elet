@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, AppState, Platform, Pressable, View } from "react-native";
 import * as Haptics from "expo-haptics";
 
@@ -12,6 +12,8 @@ import {
   openExactAlarmSettings,
   openFullScreenIntentSettings,
   openOverlaySettings,
+  openPopupPermissionSettings,
+  raiseAlarmVolume,
   requestIgnoreBatteryOptimizations,
   type AlarmReadiness,
 } from "@/src/shared/utils/native-alarm";
@@ -97,12 +99,33 @@ export function AlarmReadinessPanel({ language }: { language: AppLanguage }) {
         key: "overlay",
         title: am ? "በሌሎች መተግበሪያዎች ላይ ማሳየት" : "Display over other apps",
         detail: am
-          ? "ሌላ መተግበሪያ እየተጠቀሙ እያለ የደወል ገጹ እንዲታይ"
-          : "Opens the alarm screen while you use another app",
+          ? "ሌላ መተግበሪያ እየተጠቀሙ እያለ ደወሉ ሙሉ ገጹን እንዲሸፍን"
+          : "Fills the screen with the alarm while you use another app",
         status: readiness.overlay ? "ok" : "missing",
-        required: false,
+        required: true,
         onFix: openOverlaySettings,
       },
+      ...(typeof readiness.alarmVolume === "number" && typeof readiness.alarmVolumeMax === "number"
+        ? [
+            {
+              key: "volume",
+              title: am ? "የደወል ድምፅ መጠን" : "Alarm volume",
+              detail:
+                readiness.alarmVolume === 0
+                  ? am
+                    ? "የደወል ድምፅ ጠፍቷል፤ ደወሉ ድምፅ አያሰማም።"
+                    : "Alarm volume is off, so alarms ring silently."
+                  : am
+                    ? "ደወሉ እንዲሰማ በቂ ድምፅ"
+                    : "Loud enough to wake you",
+              status: (readiness.alarmVolume * 3 < readiness.alarmVolumeMax ? "missing" : "ok") as Status,
+              required: true,
+              onFix: async () => {
+                await raiseAlarmVolume();
+              },
+            },
+          ]
+        : []),
       {
         key: "battery",
         title: am ? "ባትሪ ያለገደብ" : "Unrestricted battery",
@@ -112,6 +135,18 @@ export function AlarmReadinessPanel({ language }: { language: AppLanguage }) {
         onFix: requestIgnoreBatteryOptimizations,
       }
     );
+    if (readiness.hasPopupPermissionScreen) {
+      items.push({
+        key: "popup",
+        title: am ? "ብቅ-ባይ መስኮትና የመቆለፊያ ገጽ" : "Pop-up windows and lock screen",
+        detail: am
+          ? "«በጀርባ ሲሠራ ብቅ-ባይ መስኮት አሳይ» እና «በመቆለፊያ ገጽ ላይ አሳይ» ን ይፍቀዱ።"
+          : "Allow \"Display pop-up windows while running in the background\" and \"Show on lock screen\".",
+        status: "unknown",
+        required: false,
+        onFix: openPopupPermissionSettings,
+      });
+    }
     if (readiness.hasAutostartScreen) {
       items.push({
         key: "autostart",
@@ -126,20 +161,40 @@ export function AlarmReadinessPanel({ language }: { language: AppLanguage }) {
     }
   }
 
-  const missingRequired = items.filter((i) => i.required && i.status === "missing").length;
+  const missingItems = items.filter((i) => i.required && i.status === "missing");
+  const missingRequired = missingItems.length;
 
-  const runTestAlarm = async () => {
+  const scheduleTest = async () => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     const ok = await scheduleTestAlarmInSeconds(10, language);
     Alert.alert(
       ok ? (am ? "የሙከራ ደወል በ10 ሰከንድ" : "Test alarm in 10 seconds") : am ? "ደወሉ አልተያዘም" : "Could not schedule",
       ok
         ? am
-          ? "አሁን ስልኩን ይቆልፉ ወይም ዕለትን ከቅርብ ጊዜ መተግበሪያዎች ያስወግዱ። ደወሉ ይደውልና ገጹ ይከፈታል።"
-          : "Lock the phone now, or swipe Elet away from recent apps. The alarm will ring and open its screen."
+          ? "አሁን ስልኩን ይቆልፉ፣ ወይም ወደ ሌላ መተግበሪያ ይሂዱ። ደወሉ ይደውልና ሙሉ ገጹን ይሸፍናል።"
+          : "Now lock the phone or open another app. The alarm will ring and fill the screen."
         : am
         ? "እባክዎ ከላይ ያሉትን ፈቃዶች ያረጋግጡ።"
         : "Check the permissions above."
+    );
+  };
+
+  const runTestAlarm = () => {
+    const first = missingItems[0];
+    if (!first) {
+      void scheduleTest();
+      return;
+    }
+    const names = missingItems.map((i) => `• ${i.title}`).join("\n");
+    Alert.alert(
+      am ? "መጀመሪያ ይህን ይፍቀዱ" : "Allow this first",
+      am
+        ? `ያለዚህ ደወሉ ሙሉ ገጹን ሊሸፍን ወይም ሊደውል አይችልም፦\n${names}`
+        : `Without it the alarm cannot ring or fill the screen:\n${names}`,
+      [
+        { text: am ? "ለማንኛውም ሞክር" : "Test anyway", style: "cancel", onPress: () => void scheduleTest() },
+        { text: am ? "አስተካክል" : "Fix", onPress: () => void first.onFix() },
+      ]
     );
   };
 

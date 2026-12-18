@@ -1,4 +1,4 @@
-import React, { memo, useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Card, LucideIcon, Pill, Text, useAppColors } from "@/src/theme/app-ui";

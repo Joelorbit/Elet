@@ -4,10 +4,12 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.KeyguardManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.PixelFormat
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -23,6 +25,10 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import org.json.JSONObject
 
@@ -241,13 +247,12 @@ class EletAlarmService : Service() {
         var onStopped: (() -> Unit)? = null
 
         /**
-         * Starting an activity from the background is allowed when the user has granted
-         * "Display over other apps", and below Android 10. Otherwise the full-screen
-         * notification shows the alarm screen (locked or screen off) or a heads-up alert.
+         * Opens the alarm screen. Android allows this while Elet is in the foreground, when
+         * "Display over other apps" is granted, and always below Android 10. Where it is
+         * refused the call does nothing, and the full-screen notification shows the screen
+         * on the lock screen or as a heads-up alert.
          */
         fun tryLaunchScreen(context: Context, alarmId: Int, extras: JSONObject) {
-            val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Settings.canDrawOverlays(context)
-            if (!allowed) return
             try {
                 context.startActivity(EletAlarmNotifications.alarmScreenIntent(context, alarmId, extras))
             } catch (_: Exception) {}
@@ -281,6 +286,7 @@ class EletAlarmService : Service() {
     private var focusRequest: AudioFocusRequest? = null
     private val handler = Handler(Looper.getMainLooper())
     private var currentExtras = JSONObject()
+    private var overlay: View? = null
     private val autoStop = Runnable {
         EletAlarmNotifications.postMissed(this, currentAlarmId, currentExtras)
         stopRinging()
@@ -335,7 +341,10 @@ class EletAlarmService : Service() {
 
         playBell()
         vibrate()
-        EletAlarmService.tryLaunchScreen(this, alarmId, extras)
+        // Over other apps the alarm is drawn as a full-screen window, which works on every
+        // phone maker once "Display over other apps" is allowed. On the lock screen, or with
+        // the screen off, the activity opens through the full-screen notification.
+        if (!showOverlay(extras)) EletAlarmService.tryLaunchScreen(this, alarmId, extras)
 
         handler.removeCallbacks(autoStop)
         handler.postDelayed(autoStop, AUTO_STOP_MS)
@@ -372,6 +381,74 @@ class EletAlarmService : Service() {
         }
     }
 
+    /** Full-screen window over whatever app is open. Returns false when it cannot be shown. */
+    private fun showOverlay(extras: JSONObject): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) return false
+        val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (keyguard.isKeyguardLocked || !power.isInteractive) return false
+        return try {
+            removeOverlay()
+            val statusBarId = resources.getIdentifier("status_bar_height", "dimen", "android")
+            val topInset = if (statusBarId != 0) resources.getDimensionPixelSize(statusBarId) else 0
+            val view = EletAlarmView.build(this, extras, object : EletAlarmView.Actions {
+                override fun beginPrayer() {
+                    val open = Intent(Intent.ACTION_VIEW, Uri.parse("elet:///practice/prayer")).apply {
+                        setPackage(packageName)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    }
+                    try { startActivity(open) } catch (_: Exception) {
+                        packageManager.getLaunchIntentForPackage(packageName)?.let {
+                            try { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                        }
+                    }
+                    stopRinging()
+                }
+                override fun snooze() {
+                    EletAlarmScheduler.snooze(this@EletAlarmService, currentAlarmId, currentExtras)
+                    stopRinging()
+                }
+                override fun dismiss() = stopRinging()
+            }, topInset)
+            // Back must not silently close a ringing alarm; volume keys still work.
+            view.isFocusableInTouchMode = true
+            view.setOnKeyListener { _, keyCode, _ -> keyCode == KeyEvent.KEYCODE_BACK }
+            @Suppress("DEPRECATION")
+            val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            } else {
+                WindowManager.LayoutParams.TYPE_PHONE
+            }
+            val params = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                type,
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                PixelFormat.OPAQUE
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
+            (getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(view, params)
+            view.requestFocus()
+            overlay = view
+            true
+        } catch (_: Exception) {
+            overlay = null
+            false
+        }
+    }
+
+    private fun removeOverlay() {
+        val view = overlay ?: return
+        overlay = null
+        try { (getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(view) } catch (_: Exception) {}
+    }
+
     private fun vibrate() {
         val v = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
@@ -402,6 +479,7 @@ class EletAlarmService : Service() {
 
     private fun stopRinging() {
         handler.removeCallbacks(autoStop)
+        removeOverlay()
         releaseMedia()
         isRinging = false
         try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}
@@ -420,6 +498,7 @@ class EletAlarmService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(autoStop)
+        removeOverlay()
         releaseMedia()
         isRinging = false
         try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}

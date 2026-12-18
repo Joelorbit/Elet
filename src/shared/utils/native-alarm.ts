@@ -30,6 +30,10 @@ export interface AlarmReadiness {
   batteryUnrestricted: boolean;
   notificationsEnabled: boolean;
   hasAutostartScreen: boolean;
+  /** Xiaomi, Redmi and POCO: pop-up and lock-screen switches on the MIUI permission editor. */
+  hasPopupPermissionScreen?: boolean;
+  alarmVolume?: number;
+  alarmVolumeMax?: number;
   manufacturer: string;
   sdk: number;
 }
@@ -145,6 +149,8 @@ export const openExactAlarmSettings = () => callOpener('openExactAlarmSettings')
 export const openOverlaySettings = () => callOpener('openOverlaySettings');
 export const requestIgnoreBatteryOptimizations = () => callOpener('requestIgnoreBatteryOptimizations');
 export const openAutostartSettings = () => callOpener('openAutostartSettings');
+export const openPopupPermissionSettings = () => callOpener('openPopupPermissionSettings');
+export const raiseAlarmVolume = () => callOpener('raiseAlarmVolume');
 export const openAppNotificationSettings = () => callOpener('openNotificationSettings');
 
 export interface WidgetSnapshot {
@@ -169,6 +175,16 @@ export async function updateHomeWidget(snapshot: WidgetSnapshot): Promise<void> 
   } catch (error) {
     console.warn('[Elet] Widget update failed', error);
   }
+}
+
+/**
+ * Saves a file in the phone's Downloads folder (Android 10+, no permission needed).
+ * Returns the saved file name, or null when this Android version needs a folder picker.
+ * Throws when the write fails.
+ */
+export async function saveFileToDownloads(fileName: string, content: string, mimeType: string): Promise<string | null> {
+  if (!EletAlarmModule?.saveToDownloads) return null;
+  return (await EletAlarmModule.saveToDownloads(fileName, content, mimeType)) ?? null;
 }
 
 /** Return false when the installed Android build has no native APK launcher. */

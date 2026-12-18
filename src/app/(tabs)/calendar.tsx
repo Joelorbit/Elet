@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import {
@@ -7,7 +7,6 @@ import {
   Card,
   IconButton,
   IconCircle,
-  LucideIcon,
   Pill,
   SectionHeader,
   useAppColors,

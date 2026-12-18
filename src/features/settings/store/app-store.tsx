@@ -15,7 +15,6 @@ import type {
   PrayerRoutine,
   ReadingProgress,
   SpiritualFatherProfile,
-  ThemeMode,
   UserPreferences,
 } from "@/src/types/app";
 import { formatDateKey } from "@/src/features/streaks/utils/streaks";

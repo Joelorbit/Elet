@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -213,7 +213,7 @@ export default function NoteEditorScreen() {
               {language === "am" ? "ምስጢራዊ ምልክት" : "Mark as Sensitive"}
             </Text>
             <Text style={{ fontSize: 12, color: colors.muted }}>
-              {language === "am" ? "ለንስሐ እና ለግል ምስጢሮች" : "Visually marks this note as confidential"}
+              {language === "am" ? "በማስታወሻ ዝርዝሩ ውስጥ ይዘቱ አይታይም" : "Hides the note's text in the notes list"}
             </Text>
           </View>
           <Switch

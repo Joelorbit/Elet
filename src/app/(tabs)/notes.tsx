@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
@@ -111,7 +111,11 @@ export default function NotesScreen() {
                   </View>
                 </View>
 
-                {note.body ? (
+                {note.sensitive ? (
+                  <Text numberOfLines={1} style={[styles.noteBody, { color: colors.muted }]}>
+                    {language === "am" ? "ይዘቱ ተደብቋል። ለማንበብ ይክፈቱ።" : "Preview hidden. Open to read."}
+                  </Text>
+                ) : note.body ? (
                   <Text numberOfLines={2} style={[styles.noteBody, { color: colors.muted }]}>
                     {note.body}
                   </Text>

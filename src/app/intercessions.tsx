@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
@@ -8,9 +8,7 @@ import {
   AppTextInput,
   Card,
   IconButton,
-  IconCircle,
   LucideIcon,
-  Pill,
   PrimaryButton,
   SectionHeader,
   useAppColors,

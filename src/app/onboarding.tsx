@@ -1,4 +1,3 @@
-import React from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -10,7 +9,6 @@ import {
   Card,
   IconCircle,
   LucideIcon,
-  Pill,
   PrimaryButton,
   useAppColors,
 } from "@/src/theme/app-ui";
