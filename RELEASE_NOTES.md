@@ -9,6 +9,7 @@ Alarms
 - Diagnostics now warns when the alarm volume is muted or very low, and raises it with one tap.
 - If alarms are set but Android would stop them from ringing or filling the screen, Elet asks for the missing permission when it opens. Choose Later to be asked again in three days.
 - On Xiaomi, Redmi and POCO phones, Diagnostics opens the screen for "Display pop-up windows while running in the background" and "Show on lock screen".
+- Android Go phones cannot allow "Display over other apps", so Elet does not ask for it there. On those phones the alarm shows as a banner while you use another app, and full screen over the lock screen.
 
 Sharing
 - Sharing a verse or today's feast now sends a picture card. If a picture cannot be made, the text is shared instead.

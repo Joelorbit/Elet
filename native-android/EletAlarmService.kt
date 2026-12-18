@@ -391,6 +391,9 @@ class EletAlarmService : Service() {
             removeOverlay()
             val statusBarId = resources.getIdentifier("status_bar_height", "dimen", "android")
             val topInset = if (statusBarId != 0) resources.getDimensionPixelSize(statusBarId) else 0
+            // System bars draw above overlay windows: keep the buttons clear of the navigation bar.
+            val navBarId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+            val bottomInset = if (navBarId != 0) resources.getDimensionPixelSize(navBarId) else 0
             val view = EletAlarmView.build(this, extras, object : EletAlarmView.Actions {
                 override fun beginPrayer() {
                     val open = Intent(Intent.ACTION_VIEW, Uri.parse("elet:///practice/prayer")).apply {
@@ -409,7 +412,7 @@ class EletAlarmService : Service() {
                     stopRinging()
                 }
                 override fun dismiss() = stopRinging()
-            }, topInset)
+            }, topInset, bottomInset)
             // Back must not silently close a ringing alarm; volume keys still work.
             view.isFocusableInTouchMode = true
             view.setOnKeyListener { _, keyCode, _ -> keyCode == KeyEvent.KEYCODE_BACK }

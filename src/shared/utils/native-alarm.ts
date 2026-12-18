@@ -32,6 +32,8 @@ export interface AlarmReadiness {
   hasAutostartScreen: boolean;
   /** Xiaomi, Redmi and POCO: pop-up and lock-screen switches on the MIUI permission editor. */
   hasPopupPermissionScreen?: boolean;
+  /** False on Android 10+ Go edition, which never grants "Display over other apps". */
+  overlaySupported?: boolean;
   alarmVolume?: number;
   alarmVolumeMax?: number;
   manufacturer: string;

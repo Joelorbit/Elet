@@ -31,7 +31,7 @@ object EletAlarmView {
         fun dismiss()
     }
 
-    fun build(context: Context, extras: JSONObject, actions: Actions, topInset: Int = 0): View {
+    fun build(context: Context, extras: JSONObject, actions: Actions, topInset: Int = 0, bottomInset: Int = 0): View {
         fun dp(value: Int): Int =
             TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), context.resources.displayMetrics).toInt()
         fun l(am: String, en: String) = EletAlarmNotifications.label(context, am, en)
@@ -40,7 +40,7 @@ object EletAlarmView {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setBackgroundColor(BG)
-            setPadding(dp(28), dp(48) + topInset, dp(28), dp(36))
+            setPadding(dp(28), dp(48) + topInset, dp(28), dp(36) + bottomInset)
             // Swallow touches so nothing behind the alarm can be pressed by accident.
             isClickable = true
         }

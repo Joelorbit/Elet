@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowInsets
 import android.view.WindowManager
 import org.json.JSONObject
 
@@ -71,7 +72,28 @@ class EletAlarmActivity : Activity() {
             override fun snooze() = this@EletAlarmActivity.snooze()
             override fun dismiss() = this@EletAlarmActivity.dismiss()
         })
-        view.fitsSystemWindows = true
+        // Android 15+ draws this screen edge to edge: add the system bars to the face's own
+        // padding (fitsSystemWindows would replace that padding and lose the side margins).
+        val baseLeft = view.paddingLeft
+        val baseTop = view.paddingTop
+        val baseRight = view.paddingRight
+        val baseBottom = view.paddingBottom
+        view.setOnApplyWindowInsetsListener { v, insets ->
+            val top: Int
+            val bottom: Int
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                top = bars.top
+                bottom = bars.bottom
+            } else {
+                @Suppress("DEPRECATION")
+                top = insets.systemWindowInsetTop
+                @Suppress("DEPRECATION")
+                bottom = insets.systemWindowInsetBottom
+            }
+            v.setPadding(baseLeft, baseTop + top, baseRight, baseBottom + bottom)
+            insets
+        }
         setContentView(view)
     }
 

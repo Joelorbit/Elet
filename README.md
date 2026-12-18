@@ -20,11 +20,11 @@
 ## Features
 
 - **Seven prayer hours (ሰዓታት)** with alarms that ring like the system clock: over the lock screen and other apps, after the app is swiped away, and after a reboot.
-- **Alarm and notification diagnostics** in Settings, with one-tap fixes for exact alarms, full-screen alarms, battery optimisation and vendor autostart, plus a 10-second test alarm.
+- **Alarm and notification diagnostics** in Settings, with one-tap fixes for exact alarms, full-screen alarms, display over other apps, alarm volume, battery optimisation, vendor autostart and Xiaomi pop-up permissions, plus a 10-second test alarm.
 - **Bahire Hasab calendar (2018–2041 E.C.)**: movable fasts and feasts (ዐቢይ ጾም፣ ትንሣኤ፣ ጾመ ነነዌ), monthly commemorations and tabots, in Amharic and English.
 - **Fasting**: live countdown to the break-fast hour and the day of the current fast season.
-- **Scripture**: the 81-book canon offline, daily verse and reading plans.
-- **Private journal and confession preparation**, protected by fingerprint, face or the phone PIN.
+- **Scripture**: the 81-book canon offline, daily verse and reading plans. Verses and feasts share as picture cards.
+- **Private journal and confession preparation**, kept only on the phone and protected by fingerprint, face or the phone PIN. It is not encrypted, so a backup file holds it in plain text.
 - **Practice tracking**: streaks with milestones and a weekly grace day, and an intercession list with a Sunday reminder.
 - **Home-screen widget**: today's date and feast, the next prayer hour with a live countdown, and the fast day.
 - **Backup and restore**: export a dated `.json` file to Downloads or share it; restore it on any phone.
@@ -48,6 +48,8 @@ Requires Android 8.0 or newer. All APKs share one signature and version code, so
 - Open Elet once after installing. Android does not let a newly installed app run anything until it has been opened, and the alarms are set from inside the app.
 - After that, alarms ring with Elet closed, swiped from recents, or after a restart, including before the phone is first unlocked.
 - **Force stop** in Android settings cancels every alarm of any app until it is opened again.
+- To fill the screen while you are using another app, Elet needs **Display over other apps**. Without it Android shows the alarm as a banner at the top, with the bell still ringing. Over the lock screen it needs **Full-screen notifications** (Android 14+).
+- On Xiaomi, Redmi and POCO, also allow "Display pop-up windows while running in the background" and "Show on lock screen".
 - On Xiaomi, Oppo, Vivo, Realme, Huawei, Tecno and Infinix, allow Autostart and set battery to "No restrictions". Settings → Alarm diagnostics opens the right screen.
 
 ## Development

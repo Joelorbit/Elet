@@ -15,11 +15,14 @@ const SNOOZED_UNTIL_KEY = "elet-alarm-permission-nudge-until";
 const LATER_MS = 3 * 24 * 60 * 60 * 1000;
 
 let asking = false;
+// Switches the user already went to Settings for in this session: not asked again until restart.
+const askedThisSession = new Set<string>();
 
 /**
  * When alarms are set but Android would keep them from ringing or filling the screen,
  * asks for the missing switch. After "Allow" it checks again on return from Settings,
- * so the user is walked through each missing switch in turn. "Later" waits three days.
+ * so the user is walked through each missing switch in turn; a switch is asked for once
+ * per session. "Later" waits three days.
  */
 export function useAlarmPermissionNudge(language: AppLanguage, enabled: boolean) {
   useEffect(() => {
@@ -38,6 +41,7 @@ export function useAlarmPermissionNudge(language: AppLanguage, enabled: boolean)
 
         const missing = [
           !readiness.exactAlarm && {
+            key: "exact",
             title: am ? "ደወሎች በሰዓቱ እንዲደውሉ" : "Ring at the exact minute",
             body: am
               ? "«ደወሎችና ማስታወሻዎች» ን ለዕለት ይፍቀዱ።"
@@ -45,22 +49,24 @@ export function useAlarmPermissionNudge(language: AppLanguage, enabled: boolean)
             fix: openExactAlarmSettings,
           },
           !readiness.fullScreenIntent && {
+            key: "fsi",
             title: am ? "በተቆለፈ ስልክ ላይ ሙሉ ገጽ" : "Full screen on the lock screen",
             body: am
               ? "ስልኩ ተቆልፎ እያለ የደወሉ ገጽ እንዲከፈት «ሙሉ ገጽ ማሳወቂያዎች» ን ይፍቀዱ።"
               : "Allow \"Full-screen notifications\" so the alarm opens over the lock screen.",
             fix: openFullScreenIntentSettings,
           },
-          !readiness.overlay && {
+          !readiness.overlay && readiness.overlaySupported !== false && {
+            key: "overlay",
             title: am ? "ደወሉ ሙሉ ገጹን እንዲሸፍን" : "Let the alarm fill the screen",
             body: am
               ? "ሌላ መተግበሪያ እየተጠቀሙ እያለ ደወሉ ሙሉ ገጹን እንዲሸፍን «በሌሎች መተግበሪያዎች ላይ አሳይ» ን ለዕለት ያብሩ።"
               : "Turn on \"Display over other apps\" for Elet, so the alarm fills the screen while you use another app.",
             fix: openOverlaySettings,
           },
-        ].filter(Boolean) as { title: string; body: string; fix: () => Promise<boolean> }[];
+        ].filter(Boolean) as { key: string; title: string; body: string; fix: () => Promise<boolean> }[];
 
-        const first = missing[0];
+        const first = missing.find((item) => !askedThisSession.has(item.key));
         if (!first || cancelled) return;
         asking = true;
         Alert.alert(
@@ -79,6 +85,7 @@ export function useAlarmPermissionNudge(language: AppLanguage, enabled: boolean)
               text: am ? "ፍቀድ" : "Allow",
               onPress: () => {
                 asking = false;
+                askedThisSession.add(first.key);
                 void first.fix();
               },
             },

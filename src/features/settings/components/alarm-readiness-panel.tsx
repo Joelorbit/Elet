@@ -95,16 +95,20 @@ export function AlarmReadinessPanel({ language }: { language: AppLanguage }) {
         required: true,
         onFix: openFullScreenIntentSettings,
       },
-      {
-        key: "overlay",
-        title: am ? "በሌሎች መተግበሪያዎች ላይ ማሳየት" : "Display over other apps",
-        detail: am
-          ? "ሌላ መተግበሪያ እየተጠቀሙ እያለ ደወሉ ሙሉ ገጹን እንዲሸፍን"
-          : "Fills the screen with the alarm while you use another app",
-        status: readiness.overlay ? "ok" : "missing",
-        required: true,
-        onFix: openOverlaySettings,
-      },
+      ...(readiness.overlaySupported === false
+        ? []
+        : [
+            {
+              key: "overlay",
+              title: am ? "በሌሎች መተግበሪያዎች ላይ ማሳየት" : "Display over other apps",
+              detail: am
+                ? "ሌላ መተግበሪያ እየተጠቀሙ እያለ ደወሉ ሙሉ ገጹን እንዲሸፍን"
+                : "Fills the screen with the alarm while you use another app",
+              status: (readiness.overlay ? "ok" : "missing") as Status,
+              required: true,
+              onFix: openOverlaySettings,
+            },
+          ]),
       ...(typeof readiness.alarmVolume === "number" && typeof readiness.alarmVolumeMax === "number"
         ? [
             {

@@ -191,6 +191,8 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
         map.putBoolean("exactAlarm", EletAlarmScheduler.canScheduleExact(context))
         map.putBoolean("fullScreenIntent", canUseFullScreenIntent())
         map.putBoolean("overlay", Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Settings.canDrawOverlays(context))
+        // Android 10+ Go edition (low-RAM phones) never grants "Display over other apps".
+        map.putBoolean("overlaySupported", Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !isLowRamDevice())
         map.putBoolean("batteryUnrestricted", isIgnoringBatteryOptimizations())
         map.putBoolean("notificationsEnabled", notificationsEnabled())
         map.putBoolean("hasAutostartScreen", hasVendorBackgroundManager())
@@ -244,6 +246,12 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
     private fun isXiaomiFamily(): Boolean {
         val maker = (Build.MANUFACTURER ?: "").lowercase()
         return listOf("xiaomi", "redmi", "poco").any { maker.contains(it) }
+    }
+
+    private fun isLowRamDevice(): Boolean = try {
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isLowRamDevice
+    } catch (_: Exception) {
+        false
     }
 
     /** Raises a muted or very quiet alarm volume to 70% and shows the system volume bar. */
