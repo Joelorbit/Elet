@@ -33,6 +33,10 @@ object EletAlarmScheduler {
     const val EXTRA_SUBTITLE_AM = "subtitleAm"
     const val EXTRA_SUBTITLE_EN = "subtitleEn"
     const val EXTRA_KIND = "kind"
+    /** When the alarm was due, so Diagnostics can show how late Android delivered it. */
+    const val EXTRA_SCHEDULED_AT = "scheduledAt"
+    /** Set when a missed alarm rings late because Elet started again (reopened or rebooted). */
+    const val EXTRA_RECOVERED = "recovered"
 
     private const val SNOOZE_ID_BASE = 800000
 
@@ -87,9 +91,20 @@ object EletAlarmScheduler {
             data = Uri.parse("elet-alarm://fire/$alarmId")
         }
 
-    private fun firePendingIntent(context: Context, alarmId: Int, extras: JSONObject?): PendingIntent {
+    private fun firePendingIntent(
+        context: Context,
+        alarmId: Int,
+        extras: JSONObject?,
+        scheduledAt: Long,
+        recovered: Boolean
+    ): PendingIntent {
         val intent = fireIntent(context, alarmId).apply {
+            // Like the Android clock app, deliver alarms through the foreground broadcast
+            // queue, so other apps' queued background broadcasts cannot hold them back.
+            addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
             putExtra(EXTRA_ALARM_ID, alarmId)
+            putExtra(EXTRA_SCHEDULED_AT, scheduledAt)
+            if (recovered) putExtra(EXTRA_RECOVERED, true)
             if (extras != null) {
                 putExtra(EXTRA_TITLE_AM, extras.optString("titleAm"))
                 putExtra(EXTRA_TITLE_EN, extras.optString("titleEn"))
@@ -98,7 +113,15 @@ object EletAlarmScheduler {
                 putExtra(EXTRA_KIND, extras.optString("kind", "prayer"))
             }
         }
-        return PendingIntent.getBroadcast(context, alarmId, intent, pendingFlags())
+        // CANCEL_CURRENT, not UPDATE_CURRENT: an existing PendingIntent keeps its original
+        // intent flags and only gets new extras, so alarms armed by older versions would
+        // never pick up the foreground flag above.
+        return PendingIntent.getBroadcast(
+            context,
+            alarmId,
+            intent,
+            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     private fun showAppPendingIntent(context: Context, alarmId: Int): PendingIntent {
@@ -109,9 +132,16 @@ object EletAlarmScheduler {
     }
 
     /** Arms one alarm. Uses an alarm-clock alarm (exact, Doze-proof) whenever allowed. */
-    private fun arm(context: Context, alarmId: Int, triggerAtMillis: Long, extras: JSONObject) {
+    private fun arm(
+        context: Context,
+        alarmId: Int,
+        triggerAtMillis: Long,
+        extras: JSONObject,
+        scheduledAt: Long = triggerAtMillis,
+        recovered: Boolean = false
+    ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val operation = firePendingIntent(context, alarmId, extras)
+        val operation = firePendingIntent(context, alarmId, extras, scheduledAt, recovered)
         try {
             if (canScheduleExact(context)) {
                 val info = AlarmManager.AlarmClockInfo(triggerAtMillis, showAppPendingIntent(context, alarmId))
@@ -238,15 +268,40 @@ object EletAlarmScheduler {
             if (next == null) disarm(context, id) else arm(context, id, next, spec)
         }
         rearmOneShots(context)
+        EletKeepAliveService.refresh(context)
     }
 
     /** Called right after an alarm fires: arms that alarm's next occurrence. */
     fun onFired(context: Context, alarmId: Int) {
         removeOneShot(context, alarmId)
-        val spec = findSpec(context, alarmId) ?: return
+        val spec = findSpec(context, alarmId)
+        if (spec == null) {
+            EletKeepAliveService.refresh(context)
+            return
+        }
         // Look one minute ahead so a slightly early delivery cannot re-arm the same minute.
         val next = nextTrigger(spec, System.currentTimeMillis() + 60_000L)
         if (next == null) disarm(context, alarmId) else arm(context, alarmId, next, spec)
+        EletKeepAliveService.refresh(context)
+    }
+
+    /** The next alarm Elet will ring, recurring or one-shot (test, snooze), with its texts. */
+    fun nextUpcoming(context: Context): Pair<Long, JSONObject>? {
+        val now = System.currentTimeMillis()
+        var best: Pair<Long, JSONObject>? = null
+        val specs = loadSpecs(context)
+        for (i in 0 until specs.length()) {
+            val spec = specs.optJSONObject(i) ?: continue
+            val t = nextTrigger(spec, now) ?: continue
+            if (best == null || t < best.first) best = t to spec
+        }
+        val shots = loadOneShots(context)
+        for (key in shots.keys()) {
+            val shot = shots.optJSONObject(key) ?: continue
+            val t = shot.optLong("at")
+            if (t > now && (best == null || t < best.first)) best = t to shot
+        }
+        return best
     }
 
     fun nextScheduledTime(context: Context): Long? {
@@ -269,6 +324,7 @@ object EletAlarmScheduler {
         all.put(alarmId.toString(), JSONObject(extras.toString()).put("at", triggerAtMillis))
         prefs(context).edit().putString(KEY_ONE_SHOTS, all.toString()).apply()
         arm(context, alarmId, triggerAtMillis, extras)
+        EletKeepAliveService.refresh(context)
     }
 
     fun snooze(context: Context, sourceAlarmId: Int, extras: JSONObject) {
@@ -298,7 +354,8 @@ object EletAlarmScheduler {
                 arm(context, id, at, extras)
             } else if (now - at < 15 * 60_000L) {
                 // Missed while the phone was off: ring now rather than silently dropping it.
-                arm(context, id, now + 2_000L, extras)
+                // Keep the original time so Diagnostics reports how late it really was.
+                arm(context, id, now + 2_000L, extras, at, recovered = true)
             } else {
                 all.remove(key)
                 changed = true
@@ -317,6 +374,7 @@ object EletAlarmScheduler {
             if (spec.optInt("id") != alarmId) kept.put(spec)
         }
         prefs(context).edit().putString(KEY_SPECS, kept.toString()).apply()
+        EletKeepAliveService.refresh(context)
     }
 
     fun cancelAll(context: Context) {
@@ -326,6 +384,7 @@ object EletAlarmScheduler {
         val shots = loadOneShots(context)
         for (key in shots.keys()) key.toIntOrNull()?.let { disarm(context, it) }
         prefs(context).edit().putString(KEY_SPECS, "[]").putString(KEY_ONE_SHOTS, "{}").apply()
+        EletKeepAliveService.refresh(context)
     }
 
     fun extrasFromIntent(intent: Intent): JSONObject = JSONObject().apply {

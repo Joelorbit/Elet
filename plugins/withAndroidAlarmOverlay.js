@@ -23,6 +23,8 @@ function withAlarmFiles(config) {
         'EletAlarmView.kt',
         'EletAlarmModule.kt',
         'EletAlarmPackage.kt',
+        'EletAlarmLog.kt',
+        'EletKeepAliveService.kt',
         'EletHomeWidgetProvider.kt',
       ];
       for (const file of files) {
@@ -70,6 +72,8 @@ function upsertByName(list, name, entry) {
 const ALARM_PERMISSIONS = [
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+  // The upcoming-alarm service keeps Elet in the foreground while an alarm is set.
+  'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
   'android.permission.SYSTEM_ALERT_WINDOW',
   // Android 14+ denies SCHEDULE_EXACT_ALARM by default on fresh installs. USE_EXACT_ALARM
   // is granted at install for alarm apps (Android 13+), so prayer alarms stay exact.
@@ -132,6 +136,25 @@ function withAlarmReceiverManifest(config) {
         'android:foregroundServiceType': 'mediaPlayback',
         'android:directBootAware': 'true',
       },
+    });
+
+    // Keeps Elet running while an alarm is set, so phones that close background apps
+    // (ZTE, Tecno, Infinix, itel, Xiaomi and others) cannot hold the alarm back.
+    upsertByName(mainApplication.service, '.EletKeepAliveService', {
+      $: {
+        'android:name': '.EletKeepAliveService',
+        'android:exported': 'false',
+        'android:foregroundServiceType': 'specialUse',
+        'android:directBootAware': 'true',
+      },
+      property: [
+        {
+          $: {
+            'android:name': 'android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE',
+            'android:value': 'Keeps prayer alarms on time on phones that close background apps',
+          },
+        },
+      ],
     });
 
     upsertByName(mainApplication.activity, '.EletAlarmActivity', {

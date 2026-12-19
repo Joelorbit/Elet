@@ -9,6 +9,8 @@ import {
   openExactAlarmSettings,
   openFullScreenIntentSettings,
   openOverlaySettings,
+  openAppDetailsSettings,
+  requestIgnoreBatteryOptimizations,
 } from "@/src/shared/utils/native-alarm";
 
 const SNOOZED_UNTIL_KEY = "elet-alarm-permission-nudge-until";
@@ -63,6 +65,22 @@ export function useAlarmPermissionNudge(language: AppLanguage, enabled: boolean)
               ? "ሌላ መተግበሪያ እየተጠቀሙ እያለ ደወሉ ሙሉ ገጹን እንዲሸፍን «በሌሎች መተግበሪያዎች ላይ አሳይ» ን ለዕለት ያብሩ።"
               : "Turn on \"Display over other apps\" for Elet, so the alarm fills the screen while you use another app.",
             fix: openOverlaySettings,
+          },
+          !readiness.batteryUnrestricted && {
+            key: "battery",
+            title: am ? "ደወሉ እንዳይዘገይ" : "Keep alarms from running late",
+            body: am
+              ? "ስልኩ ደወሉን እንዳያዘገይ ወይም እንዳያቆም ዕለትን ከባትሪ ቁጠባ ገደብ ነፃ ያድርጉ።"
+              : "Let Elet run without battery restrictions, so the phone does not delay or stop alarms.",
+            fix: requestIgnoreBatteryOptimizations,
+          },
+          readiness.backgroundRestricted && {
+            key: "background",
+            title: am ? "በጀርባ መሥራት ተከልክሏል" : "Background use is restricted",
+            body: am
+              ? "በዚህ ገደብ ደወሎች አይደውሉም። በመተግበሪያ መረጃ «Battery» ውስጥ የጀርባ ገደቡን ያንሱ።"
+              : "Alarms cannot ring while Elet is restricted. In App info, Battery, remove the background restriction.",
+            fix: openAppDetailsSettings,
           },
         ].filter(Boolean) as { key: string; title: string; body: string; fix: () => Promise<boolean> }[];
 

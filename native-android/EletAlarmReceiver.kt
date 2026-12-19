@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
+import android.util.Log
 import androidx.core.content.ContextCompat
 
 /**
@@ -25,6 +26,17 @@ class EletAlarmReceiver : BroadcastReceiver() {
             if (extras.optString("titleEn").isEmpty() && extras.optString("titleAm").isEmpty()) {
                 EletAlarmScheduler.findSpec(context, alarmId)?.let { extras = it }
             }
+            EletAlarmLog.fired(
+                context,
+                alarmId,
+                extras.optString("kind", "prayer"),
+                intent.getLongExtra(EletAlarmScheduler.EXTRA_SCHEDULED_AT, 0L),
+                System.currentTimeMillis()
+            )
+            if (intent.getBooleanExtra(EletAlarmScheduler.EXTRA_RECOVERED, false)) {
+                // It never reached Elet at its time: the phone was off or had closed Elet.
+                EletAlarmLog.note(context, "recovered", true)
+            }
 
             val serviceIntent = Intent(context, EletAlarmService::class.java).apply {
                 action = EletAlarmService.ACTION_START
@@ -38,9 +50,12 @@ class EletAlarmReceiver : BroadcastReceiver() {
 
             try {
                 ContextCompat.startForegroundService(context, serviceIntent)
-            } catch (_: Exception) {
+                EletAlarmLog.note(context, "service", "started")
+            } catch (e: Exception) {
                 // Foreground-service start can be refused (e.g. inexact alarm on Android 12+).
                 // A looping full-screen notification still rings and opens the alarm screen.
+                Log.w(EletAlarmLog.TAG, "ringing service refused", e)
+                EletAlarmLog.note(context, "service", "refused")
                 EletAlarmNotifications.postFallbackAlarm(context, alarmId, extras)
             }
 

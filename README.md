@@ -20,7 +20,7 @@
 ## Features
 
 - **Seven prayer hours (ሰዓታት)** with alarms that ring like the system clock: over the lock screen and other apps, after the app is swiped away, and after a reboot.
-- **Alarm and notification diagnostics** in Settings, with one-tap fixes for exact alarms, full-screen alarms, display over other apps, alarm volume, battery optimisation, vendor autostart and Xiaomi pop-up permissions, plus a 10-second test alarm.
+- **Alarm and notification diagnostics** in Settings, with one-tap fixes for exact alarms, full-screen alarms, display over other apps, alarm volume, battery optimisation, background restriction, phone-maker power settings and Xiaomi pop-up permissions, plus a 10-second test alarm that reports whether it rang on time.
 - **Bahire Hasab calendar (2018–2041 E.C.)**: movable fasts and feasts (ዐቢይ ጾም፣ ትንሣኤ፣ ጾመ ነነዌ), monthly commemorations and tabots, in Amharic and English.
 - **Fasting**: live countdown to the break-fast hour and the day of the current fast season.
 - **Scripture**: the 81-book canon offline, daily verse and reading plans. Verses and feasts share as picture cards.
@@ -50,7 +50,9 @@ Requires Android 8.0 or newer. All APKs share one signature and version code, so
 - **Force stop** in Android settings cancels every alarm of any app until it is opened again.
 - To fill the screen while you are using another app, Elet needs **Display over other apps**. Without it Android shows the alarm as a banner at the top, with the bell still ringing. Over the lock screen it needs **Full-screen notifications** (Android 14+).
 - On Xiaomi, Redmi and POCO, also allow "Display pop-up windows while running in the background" and "Show on lock screen".
-- On Xiaomi, Oppo, Vivo, Realme, Huawei, Tecno and Infinix, allow Autostart and set battery to "No restrictions". Settings → Alarm diagnostics opens the right screen.
+- Many phone makers close or freeze apps in the background, which makes alarms ring late, often only when Elet is opened again. While an alarm is set, Elet keeps a quiet "Next alarm" notification so the phone leaves it running. It can be turned off in Alarm diagnostics.
+- Set Elet's battery use to "Unrestricted" or "Don't optimize". On ZTE and nubia, open Power manager → Power management for apps → Elet and turn off screen-lock cleaning, scheduled background wake-up and deep sleep. On Xiaomi, Oppo, Vivo, Realme, Huawei, Samsung, Nokia, Tecno, Infinix and itel, Alarm diagnostics shows the maker's own steps and opens the right screen.
+- Alarm diagnostics shows how late the last alarm rang, and **Send alarm report** shares the phone's alarm settings as text, for help without a computer.
 
 ## Development
 

@@ -322,7 +322,9 @@ class EletAlarmService : Service() {
             } else {
                 startForeground(EletAlarmNotifications.RINGING_NOTIFICATION_ID, notification)
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            android.util.Log.w(EletAlarmLog.TAG, "ringing service could not enter the foreground", e)
+            EletAlarmLog.note(this, "service", "failed")
             EletAlarmNotifications.postFallbackAlarm(this, alarmId, extras)
             stopSelf()
             return
@@ -340,11 +342,14 @@ class EletAlarmService : Service() {
         }
 
         playBell()
+        EletAlarmLog.note(this, "bell", player != null)
         vibrate()
         // Over other apps the alarm is drawn as a full-screen window, which works on every
         // phone maker once "Display over other apps" is allowed. On the lock screen, or with
         // the screen off, the activity opens through the full-screen notification.
-        if (!showOverlay(extras)) EletAlarmService.tryLaunchScreen(this, alarmId, extras)
+        val overApps = showOverlay(extras)
+        if (!overApps) EletAlarmService.tryLaunchScreen(this, alarmId, extras)
+        EletAlarmLog.note(this, "screen", if (overApps) "overlay" else "requested")
 
         handler.removeCallbacks(autoStop)
         handler.postDelayed(autoStop, AUTO_STOP_MS)

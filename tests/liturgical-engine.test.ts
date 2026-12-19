@@ -268,6 +268,66 @@ const notes = plainReleaseNotes("## Title\n\n### New\n- **Bold** item with `code
 assert(!notes.includes("#") && !notes.includes("**") && !notes.includes("`"), "Release notes lose Markdown symbols");
 assert(notes.includes("• Bold item with code") && notes.includes("• Link"), "Release note bullets stay readable");
 
+// SUITE 15: Alarm diagnostics (lateness, maker steps, shareable report)
+console.log("\n[Suite 15] Alarm Diagnostics");
+import {
+  ON_TIME_SECONDS,
+  alarmDelaySeconds,
+  buildAlarmReport,
+  formatDelay,
+  makerFamily,
+  powerSettingsSteps,
+  type MakerFamily,
+} from "../src/features/settings/utils/alarm-diagnostics";
+assert(alarmDelaySeconds(1_000_000, 1_010_000) === 10, "Alarm delay is measured in seconds");
+assert(alarmDelaySeconds(1_000_000, 999_000) === 0, "An alarm delivered early counts as no delay");
+assert(alarmDelaySeconds(undefined, 5) === null && alarmDelaySeconds(0, 5) === null, "No delay without a recorded alarm");
+assert(ON_TIME_SECONDS === 60, "On time means within a minute");
+assert(formatDelay(45, "en") === "45 s" && formatDelay(600, "en") === "10 min", "Short delays read plainly");
+assert(formatDelay(3600, "en") === "1 h" && formatDelay(3900, "en") === "1 h 5 min", "Long delays read in hours");
+assert(formatDelay(600, "am") === "10 ደቂቃ", "Delays read in Amharic");
+assert(makerFamily("ZTE", "ZTE") === "zte" && makerFamily("nubia", "nubia") === "zte", "ZTE and nubia share power steps");
+assert(
+  makerFamily("TECNO MOBILE LIMITED", "TECNO") === "transsion" &&
+    makerFamily("INFINIX MOBILITY LIMITED", "Infinix") === "transsion" &&
+    makerFamily("ITEL", "Itel") === "transsion",
+  "Tecno, Infinix and itel share Phone Master steps"
+);
+assert(makerFamily("Xiaomi", "Redmi") === "xiaomi" && makerFamily("HMD Global", "Nokia") === "nokia", "Maker found from brand");
+assert(makerFamily("Google", "google") === "other" && makerFamily() === "other", "Unknown makers get general steps");
+const families: MakerFamily[] = ["zte", "transsion", "xiaomi", "huawei", "oneplus", "oppo", "vivo", "samsung", "nokia", "asus", "lenovo", "meizu", "other"];
+assert(families.every((f) => powerSettingsSteps(f, "en").length > 20 && powerSettingsSteps(f, "am").length > 20), "Every maker has steps in both languages");
+assert(powerSettingsSteps("zte", "en").includes("Power management for apps"), "ZTE steps name Power manager");
+const baseReadiness = {
+  exactAlarm: true,
+  fullScreenIntent: true,
+  overlay: false,
+  overlaySupported: true,
+  batteryUnrestricted: false,
+  notificationsEnabled: true,
+  hasAutostartScreen: true,
+  manufacturer: "ZTE",
+  model: "ZTE Blade A7 2020",
+  release: "10",
+  sdk: 29,
+  backgroundRestricted: false,
+  keepAliveEnabled: true,
+  keepAliveRunning: true,
+  alarmVolume: 5,
+  alarmVolumeMax: 7,
+};
+const emptyReport = buildAlarmReport(baseReadiness, "2.1.6");
+assert(emptyReport.startsWith("Elet alarm report") && emptyReport.includes("Last alarm: none recorded yet"), "Report without a past alarm");
+assert(emptyReport.includes("ZTE ZTE Blade A7 2020 (Android 10, SDK 29") && !emptyReport.includes("undefined"), "Report names the phone");
+const due = new Date(2026, 11, 20, 6, 0, 0).getTime();
+const lateReport = buildAlarmReport({ ...baseReadiness, lastAlarmKind: "test", lastAlarmScheduledAt: due, lastAlarmFiredAt: due + 9 * 60_000, lastAlarmService: "started", lastAlarmScreen: "requested", lastAlarmBell: true }, "2.1.6");
+assert(lateReport.includes("9 min late") && lateReport.includes("bell: yes"), "Report shows how late the last alarm rang");
+const onTimeReport = buildAlarmReport({ ...baseReadiness, lastAlarmScheduledAt: due, lastAlarmFiredAt: due + 2_000 }, "2.1.6");
+assert(onTimeReport.includes("(on time)") && onTimeReport.includes("Last alarm: prayer"), "Report shows an on-time alarm");
+assert(onTimeReport.includes("Delivery: by Android"), "Report says Android delivered the alarm");
+const recoveredReport = buildAlarmReport({ ...baseReadiness, lastAlarmScheduledAt: due, lastAlarmFiredAt: due + 300_000, lastAlarmRecovered: true }, "2.1.6");
+assert(recoveredReport.includes("rang only when Elet started again"), "Report says when the phone closed Elet");
+
 console.log("\n==========================================");
 console.log(`🎉 ALL ${passedCount}/${totalCount} TEST CASES PASSED WITH 100% SUCCESS!`);
 console.log("==========================================");

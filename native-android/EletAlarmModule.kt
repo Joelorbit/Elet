@@ -203,8 +203,44 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
             map.putInt("alarmVolumeMax", audio.getStreamMaxVolume(AudioManager.STREAM_ALARM))
         } catch (_: Exception) {}
         map.putString("manufacturer", Build.MANUFACTURER ?: "")
+        map.putString("brand", Build.BRAND ?: "")
+        map.putString("model", Build.MODEL ?: "")
+        map.putString("release", Build.VERSION.RELEASE ?: "")
         map.putInt("sdk", Build.VERSION.SDK_INT)
+        map.putBoolean("lowRam", isLowRamDevice())
+        // Android 9+ "Background restriction": the phone may refuse to start the ringing service.
+        map.putBoolean("backgroundRestricted", isBackgroundRestricted())
+        map.putBoolean("keepAliveEnabled", EletKeepAliveService.isEnabled(context))
+        map.putBoolean("keepAliveRunning", EletKeepAliveService.inForeground)
+        EletAlarmLog.read(context)?.let { last ->
+            map.putDouble("lastAlarmScheduledAt", last.optLong("scheduledAt").toDouble())
+            map.putDouble("lastAlarmFiredAt", last.optLong("firedAt").toDouble())
+            map.putString("lastAlarmKind", last.optString("kind"))
+            map.putString("lastAlarmService", last.optString("service"))
+            map.putString("lastAlarmScreen", last.optString("screen"))
+            if (last.has("bell")) map.putBoolean("lastAlarmBell", last.optBoolean("bell"))
+            map.putBoolean("lastAlarmRecovered", last.optBoolean("recovered", false))
+        }
         promise.resolve(map)
+    }
+
+    /**
+     * Keeps Elet in the foreground while an alarm is set, so phones that close background
+     * apps cannot hold alarms back. On by default.
+     */
+    @ReactMethod
+    fun setKeepAliveEnabled(enabled: Boolean, promise: Promise) {
+        try {
+            EletKeepAliveService.setEnabled(context, enabled)
+            promise.resolve(true)
+        } catch (_: Exception) {
+            promise.resolve(false)
+        }
+    }
+
+    @ReactMethod
+    fun openAppDetailsSettings(promise: Promise) {
+        promise.resolve(startFirst(appDetails()))
     }
 
     @ReactMethod
@@ -223,6 +259,13 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
         } else true
     } catch (_: Exception) { true }
 
+    private fun isBackgroundRestricted(): Boolean = try {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isBackgroundRestricted
+    } catch (_: Exception) {
+        false
+    }
+
     private fun isIgnoringBatteryOptimizations(): Boolean = try {
         (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(context.packageName)
     } catch (_: Exception) { false }
@@ -239,8 +282,14 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
         val maker = (Build.MANUFACTURER ?: "").lowercase()
         return listOf(
             "xiaomi", "redmi", "poco", "huawei", "honor", "oppo", "realme", "oneplus", "vivo",
-            "iqoo", "asus", "letv", "tecno", "infinix", "itel", "samsung", "meizu"
+            "iqoo", "asus", "letv", "tecno", "infinix", "itel", "samsung", "meizu",
+            "zte", "nubia", "nokia", "hmd", "lenovo"
         ).any { maker.contains(it) }
+    }
+
+    private fun isZteFamily(): Boolean {
+        val maker = "${Build.MANUFACTURER} ${Build.BRAND}".lowercase()
+        return maker.contains("zte") || maker.contains("nubia")
     }
 
     private fun isXiaomiFamily(): Boolean {
@@ -366,13 +415,26 @@ class EletAlarmModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
             "com.transsion.phonemaster" to "com.cyin.himgr.autostart.AutoStartActivity",
             "com.samsung.android.lool" to "com.samsung.android.sm.ui.battery.BatteryActivity",
             "com.oneplus.security" to "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity",
+            "com.evenwell.powersaving.g3" to "com.evenwell.powersaving.g3.exception.PowerSaverExceptionActivity",
         )
         return components.map { (pkg, cls) -> Intent().setComponent(ComponentName(pkg, cls)) }
     }
 
+    /**
+     * ZTE and nubia keep their per-app switches (auto-start, screen-lock cleaning, scheduled
+     * background wake-up, deep sleep) in Power manager, which answers the system's battery
+     * screen action. Mi-Assistant is the older ZTE home of the same switches.
+     */
+    private fun zteIntents(): List<Intent> = listOfNotNull(
+        context.packageManager.getLaunchIntentForPackage("com.zte.powersavemode"),
+        context.packageManager.getLaunchIntentForPackage("com.zte.heartyservice"),
+        Intent(Intent.ACTION_POWER_USAGE_SUMMARY),
+    )
+
     @ReactMethod
     fun openAutostartSettings(promise: Promise) {
-        promise.resolve(startFirst(*(autostartIntents() + appDetails()).toTypedArray()))
+        val vendor = if (isZteFamily()) zteIntents() else autostartIntents()
+        promise.resolve(startFirst(*(vendor + appDetails()).toTypedArray()))
     }
 
     // Kept so older JavaScript bundles that call these keep working.

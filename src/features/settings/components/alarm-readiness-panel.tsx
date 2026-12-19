@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, AppState, Platform, Pressable, View } from "react-native";
+import { Alert, AppState, Platform, Pressable, Share, View } from "react-native";
+import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
 
 import { AppText as Text, LucideIcon, useAppColors } from "@/src/theme/app-ui";
@@ -7,6 +8,7 @@ import type { AppLanguage } from "@/src/types/app";
 import {
   getAlarmReadiness,
   getNextNativeAlarmTime,
+  openAppDetailsSettings,
   openAppNotificationSettings,
   openAutostartSettings,
   openExactAlarmSettings,
@@ -15,8 +17,17 @@ import {
   openPopupPermissionSettings,
   raiseAlarmVolume,
   requestIgnoreBatteryOptimizations,
+  setKeepAliveEnabled,
   type AlarmReadiness,
 } from "@/src/shared/utils/native-alarm";
+import {
+  ON_TIME_SECONDS,
+  alarmDelaySeconds,
+  buildAlarmReport,
+  formatDelay,
+  makerFamily,
+  powerSettingsSteps,
+} from "@/src/features/settings/utils/alarm-diagnostics";
 import {
   requestNotificationPermissions,
   scheduleTestAlarmInSeconds,
@@ -32,6 +43,12 @@ interface CheckItem {
   status: Status;
   required: boolean;
   onFix: () => Promise<unknown> | void;
+  /** Button text in place of "Fix" or "Open". */
+  actionLabel?: string;
+  /** Show the button even when the item is fine (for switches that can be turned off). */
+  alwaysShowAction?: boolean;
+  /** A report rather than a setting: never marked "recommended". */
+  informational?: boolean;
 }
 
 export function AlarmReadinessPanel({ language }: { language: AppLanguage }) {
@@ -63,6 +80,8 @@ export function AlarmReadinessPanel({ language }: { language: AppLanguage }) {
   }, [refresh]);
 
   const isAndroid = Platform.OS === "android";
+  const lastDelay = readiness ? alarmDelaySeconds(readiness.lastAlarmScheduledAt, readiness.lastAlarmFiredAt) : null;
+  const lastAlarmLate = lastDelay !== null && lastDelay > ON_TIME_SECONDS;
   const items: CheckItem[] = [
     {
       key: "notifications",
@@ -133,12 +152,58 @@ export function AlarmReadinessPanel({ language }: { language: AppLanguage }) {
       {
         key: "battery",
         title: am ? "ባትሪ ያለገደብ" : "Unrestricted battery",
-        detail: am ? "ስልኩ ደወሉን እንዳያዘገይ ወይም እንዳያቆም" : "Stops the phone from delaying or killing alarms",
+        detail: am
+          ? "ያለዚህ ስልኩ ደወሉን ሊያዘገይ ወይም ሊያቆም ይችላል"
+          : "Without it the phone may delay or stop alarms",
         status: readiness.batteryUnrestricted ? "ok" : "missing",
-        required: false,
+        required: true,
         onFix: requestIgnoreBatteryOptimizations,
       }
     );
+    if (readiness.backgroundRestricted) {
+      items.push({
+        key: "background",
+        title: am ? "በጀርባ መሥራት ተከልክሏል" : "Background use is restricted",
+        detail: am
+          ? "ደወሉ እንዲደውል፣ በመተግበሪያ መረጃ «Battery» ውስጥ የጀርባ ገደቡን ያንሱ።"
+          : "Alarms cannot ring like this. In App info, Battery, remove the background restriction.",
+        status: "missing",
+        required: true,
+        onFix: openAppDetailsSettings,
+      });
+    }
+    const keepAliveOn = readiness.keepAliveEnabled !== false;
+    items.push({
+      key: "keepAlive",
+      title: am ? "ደወሎች በሰዓታቸው እንዲደውሉ" : "Keep alarms on time",
+      detail: am
+        ? "ቀጣዩን ደወል በማሳወቂያ ቦታ ያሳያል፤ ስልኩ ዕለትን ዘግቶ ደወሉን እንዳያዘገይ ያደርጋል።"
+        : "Shows the next alarm in the notification bar and keeps Elet running, so the phone cannot close it and hold alarms back.",
+      status: keepAliveOn ? "ok" : "missing",
+      required: false,
+      alwaysShowAction: true,
+      actionLabel: keepAliveOn ? (am ? "አጥፋ" : "Turn off") : am ? "አብራ" : "Turn on",
+      onFix: () => {
+        if (!keepAliveOn) {
+          void setKeepAliveEnabled(true).then(() => refresh());
+          return;
+        }
+        Alert.alert(
+          am ? "ይህ ይጥፋ?" : "Turn this off?",
+          am
+            ? "ብዙ ስልኮች በጀርባ ያሉ መተግበሪያዎችን ይዘጋሉ፤ ያለዚህ ደወሎች ሊዘገዩ ይችላሉ።"
+            : "Many phones close apps in the background. Without this, alarms may ring late.",
+          [
+            { text: am ? "ይቅር" : "Cancel", style: "cancel" },
+            {
+              text: am ? "አጥፋ" : "Turn off",
+              style: "destructive",
+              onPress: () => void setKeepAliveEnabled(false).then(() => refresh()),
+            },
+          ]
+        );
+      },
+    });
     if (readiness.hasPopupPermissionScreen) {
       items.push({
         key: "popup",
@@ -151,15 +216,52 @@ export function AlarmReadinessPanel({ language }: { language: AppLanguage }) {
         onFix: openPopupPermissionSettings,
       });
     }
-    if (readiness.hasAutostartScreen) {
+    const family = makerFamily(readiness.manufacturer, readiness.brand);
+    if (family !== "other") {
+      const maker = family === "zte" ? "ZTE" : readiness.manufacturer;
       items.push({
         key: "autostart",
-        title: am ? "ራስ-ጀምር (Autostart)" : "Autostart / background launch",
-        detail: am
-          ? `${readiness.manufacturer} ስልኮች ይህን መፍቀድ ይፈልጋሉ። ዕለትን ያብሩ።`
-          : `${readiness.manufacturer} phones need this. Turn Elet on.`,
-        status: "unknown",
+        title: am ? `የ${maker} የኃይል ቅንብሮች` : `${maker} power settings`,
+        detail: powerSettingsSteps(family, language === "am" ? "am" : "en"),
+        status: lastAlarmLate ? "missing" : "unknown",
         required: false,
+        onFix: openAutostartSettings,
+      });
+    }
+    if (lastDelay !== null) {
+      const kind =
+        readiness.lastAlarmKind === "test" ? (am ? "የሙከራ ደወል" : "Test alarm") : am ? "ደወል" : "Alarm";
+      const when = new Date(readiness.lastAlarmScheduledAt ?? 0).toLocaleString(am ? undefined : [], {
+        weekday: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+      const silent = readiness.lastAlarmBell === false || readiness.lastAlarmService === "refused" || readiness.lastAlarmService === "failed";
+      items.push({
+        key: "lastAlarm",
+        title: lastAlarmLate
+          ? am
+            ? `ያለፈው ደወል በ${formatDelay(lastDelay, "am")} ዘግይቶ ደወለ`
+            : `Last alarm rang ${formatDelay(lastDelay, "en")} late`
+          : am
+          ? "ያለፈው ደወል በሰዓቱ ደወለ"
+          : "Last alarm rang on time",
+        detail: readiness.lastAlarmRecovered
+          ? am
+            ? `${kind}፣ ${when}። ደወሉ በሰዓቱ ዕለት ጋር አልደረሰም፤ የደወለው ዕለት እንደገና ሲከፈት ነው። ስልኩ ዕለትን እየዘጋው ነው፤ ከላይ ያሉትን የኃይል ቅንብሮች ያስተካክሉ።`
+            : `${kind}, ${when}. It never reached Elet at its time and rang only when Elet opened again. The phone is closing Elet; change the power settings above.`
+          : silent
+          ? am
+            ? `${kind}፣ ${when}። ስልኩ የደወሉን ድምፅ አላስጀመረም፤ ከላይ ያሉትን ቅንብሮች ያስተካክሉ።`
+            : `${kind}, ${when}. The phone did not let the bell start; fix the settings above.`
+          : lastAlarmLate
+          ? am
+            ? `${kind}፣ ${when}። ስልኩ ደወሉን አዘግይቶታል፤ ከላይ ያሉትን ቅንብሮች ያስተካክሉና እንደገና ይሞክሩ።`
+            : `${kind}, ${when}. The phone held it back; change the settings above, then test again.`
+          : `${kind}, ${when}`,
+        status: lastAlarmLate || silent ? "missing" : "ok",
+        required: false,
+        informational: true,
         onFix: openAutostartSettings,
       });
     }
@@ -175,8 +277,8 @@ export function AlarmReadinessPanel({ language }: { language: AppLanguage }) {
       ok ? (am ? "የሙከራ ደወል በ10 ሰከንድ" : "Test alarm in 10 seconds") : am ? "ደወሉ አልተያዘም" : "Could not schedule",
       ok
         ? am
-          ? "አሁን ስልኩን ይቆልፉ፣ ወይም ወደ ሌላ መተግበሪያ ይሂዱ። ደወሉ ይደውልና ሙሉ ገጹን ይሸፍናል።"
-          : "Now lock the phone or open another app. The alarm will ring and fill the screen."
+          ? "አሁን ስልኩን ይቆልፉ፣ ወይም ወደ ሌላ መተግበሪያ ይሂዱ። ደወሉ ይደውልና ሙሉ ገጹን ይሸፍናል። ከዚያ ወደዚህ ይመለሱ፤ በሰዓቱ መደወሉን እዚህ ያያሉ።"
+          : "Now lock the phone or open another app. The alarm will ring and fill the screen. Then come back here to see whether it rang on time."
         : am
         ? "እባክዎ ከላይ ያሉትን ፈቃዶች ያረጋግጡ።"
         : "Check the permissions above."
@@ -261,18 +363,26 @@ export function AlarmReadinessPanel({ language }: { language: AppLanguage }) {
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 13, color: colors.text }}>
               {item.title}
-              {!item.required && item.status !== "ok" ? (am ? " (የሚመከር)" : " (recommended)") : ""}
+              {!item.required && !item.informational && item.status !== "ok" ? (am ? " (የሚመከር)" : " (recommended)") : ""}
             </Text>
             <Text style={{ fontSize: 11, color: colors.muted }}>{item.detail}</Text>
           </View>
-          {item.status !== "ok" && (
+          {(item.status !== "ok" || item.alwaysShowAction) && (
             <Pressable
               accessibilityRole="button"
               onPress={() => void item.onFix()}
-              style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.primary }}
+              style={{
+                paddingVertical: 8,
+                paddingHorizontal: 12,
+                borderRadius: 10,
+                backgroundColor: item.status === "ok" ? "transparent" : colors.primary,
+                borderWidth: item.status === "ok" ? 1 : 0,
+                borderColor: colors.primary,
+              }}
             >
-              <Text style={{ fontSize: 12, color: "#FFFFFF" }}>
-                {item.status === "unknown" ? (am ? "ክፈት" : "Open") : am ? "አስተካክል" : "Fix"}
+              <Text style={{ fontSize: 12, color: item.status === "ok" ? colors.primary : "#FFFFFF" }}>
+                {item.actionLabel ??
+                  (item.status === "unknown" ? (am ? "ክፈት" : "Open") : am ? "አስተካክል" : "Fix")}
               </Text>
             </Pressable>
           )}
@@ -302,6 +412,21 @@ export function AlarmReadinessPanel({ language }: { language: AppLanguage }) {
           <Text style={{ fontSize: 13, color: colors.primary }}>{am ? "ማሳወቂያ ሞክር" : "Test notification"}</Text>
         </Pressable>
       </View>
+      {isAndroid && readiness && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+            void Share.share({
+              message: buildAlarmReport(readiness, Constants.expoConfig?.version ?? "unknown"),
+            }).catch(() => {})
+          }
+          style={{ paddingVertical: 8, alignItems: "center" }}
+        >
+          <Text style={{ fontSize: 12, color: colors.primary }}>
+            {am ? "የደወል ሪፖርት ላክ" : "Send alarm report"}
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }

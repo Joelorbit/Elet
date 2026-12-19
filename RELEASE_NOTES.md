@@ -1,3 +1,17 @@
+Elet 2.1.6
+
+Alarms on time
+- Alarms that rang late, sometimes only when Elet was opened again, now ring at their minute on phones that close background apps, such as ZTE, Tecno, Infinix, itel and Xiaomi.
+- While an alarm is set, Elet shows a quiet "Next alarm" notification. It keeps Elet running so the phone cannot hold the alarm back. You can turn it off in Alarm & Notification Diagnostics.
+- Alarms now reach Elet through Android's priority delivery for alarms, as the system clock does.
+- Unrestricted battery is now a required setting, and Elet asks for it when alarms are set.
+
+Diagnostics
+- Shows whether the last alarm, including the 10-second test, rang on time or how many minutes late, and whether the phone had closed Elet.
+- Shows the steps for your phone maker's own power settings and opens that screen. ZTE and nubia: Power manager, then Power management for apps, then Elet: turn off screen-lock cleaning, scheduled background wake-up and deep sleep.
+- Warns when Android's background restriction is on for Elet, which stops alarms from ringing.
+- Send alarm report shares your phone's alarm settings and the last alarm's timing as text, so you can get help without connecting the phone to a computer.
+
 Elet 2.1.5
 
 Alarms

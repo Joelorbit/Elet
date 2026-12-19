@@ -67,6 +67,7 @@ class EletAlarmActivity : Activity() {
     private fun bind(intent: Intent) {
         alarmId = intent.getIntExtra(EletAlarmScheduler.EXTRA_ALARM_ID, EletAlarmService.currentAlarmId)
         extras = EletAlarmScheduler.extrasFromIntent(intent)
+        EletAlarmLog.note(this, "alarmScreen", true)
         val view = EletAlarmView.build(this, extras, object : EletAlarmView.Actions {
             override fun beginPrayer() = this@EletAlarmActivity.beginPrayer()
             override fun snooze() = this@EletAlarmActivity.snooze()

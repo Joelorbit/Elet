@@ -37,7 +37,28 @@ export interface AlarmReadiness {
   alarmVolume?: number;
   alarmVolumeMax?: number;
   manufacturer: string;
+  brand?: string;
+  model?: string;
+  /** Android version name, such as "10". */
+  release?: string;
   sdk: number;
+  lowRam?: boolean;
+  /** Android 9+ battery "Background restriction": the ringing service may not start. */
+  backgroundRestricted?: boolean;
+  /** "Keep alarms on time": Elet stays in the foreground while an alarm is set. */
+  keepAliveEnabled?: boolean;
+  keepAliveRunning?: boolean;
+  /** The most recent alarm: when it was due and when Android delivered it (epoch ms). */
+  lastAlarmScheduledAt?: number;
+  lastAlarmFiredAt?: number;
+  lastAlarmKind?: string;
+  /** "started", "refused" or "failed". */
+  lastAlarmService?: string;
+  /** "overlay" (drawn over other apps) or "requested" (alarm screen or full-screen notification). */
+  lastAlarmScreen?: string;
+  lastAlarmBell?: boolean;
+  /** True when the alarm never reached Elet at its time and rang only once Elet started again. */
+  lastAlarmRecovered?: boolean;
 }
 
 /**
@@ -154,6 +175,17 @@ export const openAutostartSettings = () => callOpener('openAutostartSettings');
 export const openPopupPermissionSettings = () => callOpener('openPopupPermissionSettings');
 export const raiseAlarmVolume = () => callOpener('raiseAlarmVolume');
 export const openAppNotificationSettings = () => callOpener('openNotificationSettings');
+export const openAppDetailsSettings = () => callOpener('openAppDetailsSettings');
+
+/** Turns "Keep alarms on time" on or off. Returns false when the native module is missing. */
+export async function setKeepAliveEnabled(enabled: boolean): Promise<boolean> {
+  if (!EletAlarmModule?.setKeepAliveEnabled) return false;
+  try {
+    return !!(await EletAlarmModule.setKeepAliveEnabled(enabled));
+  } catch {
+    return false;
+  }
+}
 
 export interface WidgetSnapshot {
   language?: 'am' | 'en';
