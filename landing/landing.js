@@ -694,12 +694,23 @@ function startDay() {
   let slowFrames = 0;
   let slowTime = 0;
   let quickTime = 0;
+  let stalled = 0;
   let lowered = false;
   let calm = false;
 
+  function useStill() {
+    renderer = null;
+    page.classList.remove("is-lit");
+    section.classList.add("no-gl");
+  }
+
   // The picture grows while there is time to spare and shrinks when frames come late.
-  // If the smallest size is still too much, it only moves while the page is scrolled.
+  // If the smallest size is still too much, it only moves while the page is scrolled,
+  // and if even that is slow, a still picture takes its place. Three frames of a third of a
+  // second in a row mean there is no working graphics chip, so then it does so at once.
   function watchSpeed(took) {
+    stalled = took > 350 ? stalled + 1 : 0;
+    if (stalled >= 3) { useStill(); return; }
     if (took > 45) {
       slowFrames += 1;
       slowTime += took;
@@ -713,12 +724,13 @@ function startDay() {
       scale = Math.min(1, scale * 1.25);
       quickTime = 0;
       resize();
-    } else if (slowFrames >= 8) {
+    } else if (slowFrames >= 6) {
       if (scale > LOWEST) {
         scale = Math.max(LOWEST, scale * Math.min(0.85, Math.max(0.55, Math.sqrt(30 * slowFrames / slowTime))));
         lowered = true;
         resize();
-      } else calm = true;
+      } else if (!calm) calm = true;
+      else useStill();
       slowFrames = 0;
       slowTime = 0;
     }
@@ -757,7 +769,7 @@ function startDay() {
     if (!visible || document.hidden) { lastFrame = 0; return; }
     const moving = shown !== null && shown !== position();
     if (dirty || moving || now - lastDraw >= 31) {
-      if (renderer && lastFrame && now - started > 2000) watchSpeed(now - lastFrame);
+      if (renderer && lastFrame && now - started > 1500) watchSpeed(now - lastFrame);
       draw(now);
       lastDraw = now;
       dirty = false;
@@ -777,23 +789,8 @@ function startDay() {
     renderer = made;
     section.classList.toggle("no-gl", !made);
     if (!made) return;
-    // Time a few small frames and start at the size this device draws in about 12 ms.
-    // The very first frame also builds the pipeline, so it does not count.
-    scale = LOWEST;
-    resize();
-    let cost = Infinity;
-    for (let i = 0; i < 4; i += 1) {
-      const from = performance.now();
-      draw(from);
-      made.wait();
-      if (i) cost = Math.min(cost, performance.now() - from);
-    }
-    if (cost > 60) {
-      renderer = null;
-      section.classList.add("no-gl");
-      return;
-    }
-    scale = Math.min(1, Math.max(LOWEST, LOWEST * Math.sqrt(12 / cost)));
+    // Basic phones start with fewer pixels. watchSpeed then finds the right size for each.
+    scale = (navigator.deviceMemory ?? 8) <= 4 ? 0.7 : 1;
     resize();
     draw(performance.now());
     page.classList.add("is-lit");

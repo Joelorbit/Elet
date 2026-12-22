@@ -870,11 +870,7 @@ void main() {
       }
     }
 
-    // Reading a pixel back makes the browser wait until the picture is really drawn.
-    const pixel = new Uint8Array(4);
-    const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-
-    return { draw, wait, triangles: scene.indices.length / 3 };
+    return { draw, triangles: scene.indices.length / 3 };
   }
 
   return { create, sunDirection, smooth };
