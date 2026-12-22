@@ -1,801 +1,871 @@
 "use strict";
 
-const translations = {
+/* ------------------------------------------------------------------ words */
+// English lives in index.html. These are the same lines in Amharic.
+const AMHARIC = {
   skip: "ወደ ዋናው ይዘት ይሂዱ",
+  navLabel: "ዋና ማውጫ",
   navPrayer: "የጸሎት ሰዓታት",
-  navFeatures: "መተግበሪያው",
+  navApp: "መተግበሪያው",
+  navYear: "አጽዋማትና በዓላት",
   barDownload: "አውርድ",
-  themeLight: "ወደ ብርሃን ገጽታ ቀይር",
-  heroButton: "ለአንድሮይድ አውርድ",
-  quickCalendar: "የባሕረ ሐሳብ ቀን መቁጠሪያ",
-  featuresTitle: "የቤተ ክርስቲያን ሕይወት በየዕለቱ።",
-  featuresIntro: "የዕለቱን መታሰቢያ ይመልከቱ። ለጸሎት፣ ለንባብና ለማሰላሰል ጊዜ ይስጡ።",
-  calendarAlt: "የዕለት የኢትዮጵያ ቀን መቁጠሪያ",
-  f2Title: "የቤተ ክርስቲያን ቀን መቁጠሪያ",
-  f2Body: "የዕለቱን ቅዱስ፣ ታቦትና ጾም ያግኙ። በባሕረ ሐሳብ የሚሰሉትን ተንቀሳቃሽ በዓላትና አጽዋማት ይከታተሉ።",
-  findTensae: "የትንሣኤን ቀን ያግኙ",
-  practiceAlt: "የዕለት ጸሎትና ንባብ ገጽ",
-  scriptureTitle: "ጸሎትና ቅዱሳት መጻሕፍት",
-  scriptureBody: "ከ81ዱ ቅዱሳት መጻሕፍት ያንብቡ፣ የንባብ ዕቅድ ይከተሉ፣ የጸለዩባቸውንም ቀናት ይመዝግቡ። ሁሉም ያለ ኢንተርኔት ይሠራሉ።",
-  notesAlt: "የዕለት የግል ማስታወሻ",
-  f4Title: "የግል ማስታወሻ",
-  f4Body: "ማስታወሻዎና የንስሐ ዝግጅትዎ በስልክዎ ላይ ብቻ ይቀመጣሉ። በጣት አሻራ፣ በፊት ወይም በፒን ይቆልፉ።",
-  hasabTitle: "ትንሣኤ መቼ ነው?",
-  hasabIntro: "ዕለት የሚጠቀምባቸውን የትንሣኤ ቀናት ከ2018 እስከ 2041 ዓ.ም. ይፈልጉ።",
-  ethiopianYear: "የኢትዮጵያ ዓመት",
-  dlTitle: "ዕለትን ይጫኑ",
-  step1: "የAPK ፋይሉን በአንድሮይድ ስልክዎ ያውርዱ።",
-  step2: "የAPK ፋይሉን ይክፈቱ። አንድሮይድ ሲጠይቅ አሳሹ መተግበሪያ እንዲጭን ይፍቀዱ።",
-  step3: "ዕለትን ከፍተው ደወልና ማሳወቂያን ይፍቀዱ።",
-  qrCaption: "ለማውረድ ይቃኙ",
-  smallerBuilds: "ለተወሰኑ ስልኮች ያነሱ የAPK ፋይሎች",
-  footFree: "ዕለት ነጻና ክፍት ምንጭ ነው።",
-  footReleases: "ሁሉም ስሪቶች",
   heroTitle: "ሰዓታቱን ጠብቁ።",
-  heroLead: "ለኢትዮጵያ ኦርቶዶክስ ጸሎት ነጻና ያለ ኢንተርኔት የሚሠራ ጓደኛ፤ ሰባቱ የጸሎት ሰዓታት፣ የባሕረ ሐሳብ ቀን መቁጠሪያ፣ ጾምና ቅዱሳት መጻሕፍት።",
-  explore: "ቀኑን ይጓዙ",
-  place: "ቤተ ጊዮርጊስ፣ ላሊበላ",
-  railLabel: "ሰባቱ ሰዓታት",
-  psalm: "ስለ ጽድቅህ ፍርድ በቀን ሰባት ጊዜ አመሰገንሁህ።",
+  heroLead: "ዕለት ለኢትዮጵያ ኦርቶዶክስ ተዋሕዶ ምእመናን የተዘጋጀ ነጻ የጸሎት መተግበሪያ ነው። በሰባቱ የጸሎት ሰዓታት ይደውላል፤ አጽዋማትንና በዓላትን ያሳያል፤ ያለ ኢንተርኔትም ይሠራል።",
+  download: "ለአንድሮይድ አውርድ",
+  seeApp: "መተግበሪያውን ይዩ",
+  psalm: "ስለ ጽድቅህ ፍርድ ሰባት ጊዜ በቀን አመሰግንሃለሁ።",
   psalmRef: "መዝሙረ ዳዊት 118፥164",
-  dayIntro: "በቤተ ጊዮርጊስ አንድ ቀንን ከነግህ እስከ መንፈቀ ሌሊት ይጓዙ። ፀሐይ በላሊበላ ሰማይ እንደምትጓዝ በቤተ ክርስቲያኑ ላይ ትጓዛለች።",
-  h1Name: "የጠዋት ጸሎት፣ የመጀመሪያው ሰዓት",
-  h1Body: "ለአዲሱ ቀን ብርሃን ምስጋና፤ የጌታችንን ትንሣኤ በማሰብ።",
-  h2Name: "ሦስተኛው ሰዓት",
-  h2Body: "በዚህ ሰዓት ጌታ በጲላጦስ ፊት ቆመ፤ መንፈስ ቅዱስም በሐዋርያት ላይ ወረደ።",
-  h3Name: "ስድስተኛው ሰዓት፣ ቀትር",
-  h3Body: "ጌታ የተሰቀለበትና ጨለማ ምድርን የሸፈነበት ሰዓት።",
-  h4Name: "ዘጠነኛው ሰዓት",
-  h4Body: "ጌታ በመስቀል ላይ ነፍሱን የሰጠበት ሰዓት።",
-  h5Name: "የሠርክ ጸሎት፣ አሥራ አንደኛው ሰዓት",
-  h5Body: "ሥጋው ከመስቀል የወረደበት ሰዓት።",
-  h6Name: "ከመኝታ በፊት",
-  h6Body: "ከመኝታ በፊት ቤተ ክርስቲያን የጌታን መቀበር ታስባለች።",
-  h7Name: "እኩለ ሌሊት",
-  h7Body: "የእኩለ ሌሊት ትጋት፤ ሙሽራውን በንቃት መጠበቅ።",
-  closeTitle: "ዕለት ሰዓታቱን ከእርስዎ ጋር ይጠብቃል።",
+  dayIntro: "ወደ ታች እየወረዱ በላሊበላ በቅዱስ ጊዮርጊስ ውቅር ቤተ ክርስቲያን አንድ ቀን ይዋሉ። ፀሐይ በዚያ እንደምትጓዝ እዚህም ትጓዛለች።",
+  trackLabel: "ሰባቱ የጸሎት ሰዓታት",
+  h1Clock: "1፡00", h1Time: "ጠዋት", h1Name: "የጠዋት ጸሎት፣ የመጀመሪያው ሰዓት",
+  h1Body: "ጌታችን በጲላጦስ አደባባይ የቆመበት ሰዓት። ለአዲሱ ቀን ብርሃን ምስጋና እናቀርባለን።",
+  h2Clock: "3፡00", h2Time: "ረፋድ", h2Name: "ሦስተኛው ሰዓት",
+  h2Body: "ቅዱስ ገብርኤል እመቤታችንን ያበሠረበት፣ ጌታችን የተገረፈበት፣ መንፈስ ቅዱስም ለሐዋርያት የወረደበት ሰዓት።",
+  h3Clock: "6፡00", h3Time: "ቀትር", h3Name: "ስድስተኛው ሰዓት፣ ቀትር",
+  h3Body: "ጌታችን በቀራንዮ የተሰቀለበትና ጨለማ ምድርን የሸፈነበት ሰዓት።",
+  h4Clock: "9፡00", h4Time: "ከሰዓት", h4Name: "ዘጠነኛው ሰዓት",
+  h4Body: "ጌታችን በመስቀል ላይ ቅድስት ነፍሱን ከቅዱስ ሥጋው የለየበት ሰዓት።",
+  h5Clock: "11፡00", h5Time: "ምሽት", h5Name: "የሠርክ ጸሎት፣ አሥራ አንደኛው ሰዓት",
+  h5Body: "የጌታችን ቅዱስ ሥጋ ወደ መቃብር የወረደበት ሰዓት።",
+  h6Clock: "3፡00", h6Time: "ምሽት", h6Name: "የመኝታ ጸሎት",
+  h6Body: "ጌታችን በጌቴሴማኒ ደቀ ዛሙርቱን ጸሎት ያስተማረበት ሰዓት። ቀኑ አልፎ በሌሊቱ ይተካል።",
+  h7Clock: "6፡00", h7Time: "እኩለ ሌሊት", h7Name: "የእኩለ ሌሊት ጸሎት",
+  h7Body: "ጌታችን በሌሊት ተወለደ፤ በሌሊትም ሞትን ድል አድርጎ ተነሣ። ቤተ ክርስቲያን ዳግም ምጽአቱን ነቅታ ትጠብቃለች።",
+  closeTitle: "ዕለት ሰዓታቱን ከእርስዎ ጋር ይጠብቃል።",
   closeBody: "የሚጠብቋቸውን ሰዓታት ይምረጡ። ስልኩ ቢቆለፍም መተግበሪያው ቢዘጋም ዕለት በእያንዳንዱ ሰዓት ይደውላል።",
+  closeNote: "አንዳንድ ስልኮች ባትሪ ለመቆጠብ ደወልን ያዘገያሉ። ዕለት ይህን ፈትሾ የትኛውን ቅንብር መቀየር እንዳለብዎ ያሳይዎታል።",
+  alarmLabel: "የዕለት የደወል ገጽ፦ ሙሉ ጥቁር ገጽ ላይ ሰዓቱ፣ መስቀል፣ የጸሎቱ ስም፣ እንዲሁም ለመጀመር፣ ለማዘግየትና ለማቆም የሚያገለግሉ ቁልፎች።",
+  alarmBrand: "ዕለት",
+  alarmTime: "00:00",
+  alarmTitle: "የሰዓታት ጸሎት • የመንፈቀ ሌሊት ጸሎት",
+  alarmSub: "የእኩለ ሌሊት 6፡00 የጸሎት ሰዓት ደርሷል — በጸሎትና በምስጋና ወደ ፈጣሪዎ ይቅረቡ።",
+  alarmBegin: "ጸሎት ጀምር",
+  alarmSnooze: "ለ10 ደቂቃ አዘግይ",
+  alarmDismiss: "አቁም",
+  appTitle: "የቤተ ክርስቲያን ሕይወት በየዕለቱ።",
+  appIntro: "ቤተ ክርስቲያን ዛሬ የምታስበውን ይመልከቱ፤ ለጸሎት፣ ለንባብና ለተመስጦ ጊዜ ይስጡ።",
+  s1Title: "ዛሬ",
+  s1Body: "የዕለቱ ቅዱስና ታቦት፣ ያሉበት ጾም፣ እስከ መፍቻው የቀረው ሰዓት፣ እንዲሁም የዕለቱ ጥቅስ።",
+  altToday: "የዕለት የመጀመሪያ ገጽ፦ የኢትዮጵያ ቀን፣ የዕለቱ ቅዱስ፣ የአሁኑ ጾምና ጥቅስ።",
+  s2Title: "ቀን መቁጠሪያ",
+  s2Body: "የኢትዮጵያ ዓመት እያንዳንዱ ቀን ከበዓሉ፣ ከታቦቱና ከጾሙ ጋር፤ ከጎኑም የጎርጎርዮስ ቀን።",
+  altCalendar: "በዕለት ውስጥ አንድ የኢትዮጵያ ወር፤ በዓላትና አጽዋማት በየቀኑ ምልክት ተደርጎባቸዋል።",
+  s3Title: "የጸሎት ሰዓታት",
+  s3Body: "ሰባቱን ሰዓታት ይጠብቁ፣ የራስዎን ይጨምሩ፣ ከጸለዩ በኋላም ምልክት ያድርጉ።",
+  altHours: "በዕለት ውስጥ ሰባቱ የጸሎት ሰዓታት፤ ሁለቱ እንደተጸለዩ ምልክት ተደርጎባቸዋል።",
+  s4Title: "የግል ማስታወሻ",
+  s4Body: "የስብከት ማስታወሻዎች፣ ምስጋናዎችና በቃል የሚያዙ ጥቅሶች። በስልክዎ ላይ ይቀመጣሉ፤ ዕለትንም በጣት አሻራ፣ በፊት ወይም በፒን መቆለፍ ይችላሉ።",
+  altJournal: "በዕለት ውስጥ የግል ማስታወሻ ገጽ ከሦስት አጫጭር ማስታወሻዎች ጋር።",
+  also: "ዕለት በተጨማሪ የንባብ ዕቅድ፣ የጾም ሰዓት ግብ፣ የንስሐ ዝግጅት፣ ለሌሎች የሚጸልዩበት ዝርዝር፣ የስልክ መነሻ ገጽ መግብርና እርስዎ የሚይዙት ምትኬ አለው።",
+  yearTitle: "ትንሣኤ መቼ ነው?",
+  yearLabel: "የኢትዮጵያ ዓመት",
+  yearPrev: "ያለፈው ዓመት",
+  yearNext: "የሚቀጥለው ዓመት",
+  yearIntro: "በየዓመቱ ባሕረ ሐሳብ የጾመ ነነዌን ቀን ይወስናል፤ ሌሎቹ ተንቀሳቃሽ በዓላትና አጽዋማት ሁሉ ከእርሱ ይቆጠራሉ። ዓመቱን ሲቀይሩ ሁሉም አብረው ይንቀሳቀሳሉ።",
+  keyFast: "ጾም",
+  keyFeast: "በዓል",
+  keyFixed: "በየዓመቱ በአንድ ቀን የሚውል",
+  dlTitle: "ዕለትን ይጫኑ",
+  step1: "ፋይሉን በአንድሮይድ ስልክዎ ያውርዱ።",
+  step2: "ፋይሉን ይክፈቱ። አንድሮይድ ከጠየቀ አሳሽዎ መተግበሪያ እንዲጭን ይፍቀዱ፤ ከዚያ «Install» የሚለውን ይንኩ።",
+  step3: "ዕለትን ከፍተው የደወልና የማሳወቂያ ፈቃድ ይስጡ፤ እንዲደውል ያስፈልጋል።",
+  smallTitle: "ኢንተርኔትዎ ቀርፋፋ ነው?",
+  file64: "ለአብዛኞቹ አዳዲስ ስልኮች",
+  file32: "ለቆዩና ለቀላል ስልኮች",
+  smallNote: "ከእነዚህ አንዱ ካልተጫነ ከላይ ያለውን ሙሉ ፋይል ይጠቀሙ። በሁሉም ስልክ ይሠራል።",
+  qrCaption: "በኮምፒውተር ነው ያሉት? ይህን ገጽ በስልክዎ ለመክፈት ይቃኙ።",
+  qTitle: "ከመጫንዎ በፊት",
+  q1: "አንድሮይድ ስለ ፋይሉ ለምን ያስጠነቅቀኛል?",
+  a1: "ዕለት በGoogle Play ላይ የለም። ለሁሉም ክፍት ከሆነው የGitHub ገጹ እንደ ፋይል ስለሚወርድ አንድሮይድ እንዲፈቅዱለት ይጠይቃል።",
+  q2: "ደወሉ ቢዘገይ ወይም ባይደውልስ?",
+  a2: "አንዳንድ ስልኮች ባትሪ ለመቆጠብ በጀርባ ያሉ መተግበሪያዎችን ያቆማሉ። በዕለት ውስጥ ቅንብሮችን ከፍተው «የደወልና ማሳወቂያ ፍተሻ ሥርዓት» የሚለውን ይንኩ። ስልክዎ ምን እንደከለከለና የት እንደሚቀየር ያሳይዎታል።",
+  q3: "ኢንተርኔት ያስፈልገዋል?",
+  a3: "ዕለትንና ዝማኔዎቹን ለማውረድ ብቻ። የጸሎት ሰዓታት፣ ቀን መቁጠሪያው፣ ጥቅሶቹና ማስታወሻው ያለ ኢንተርኔት ይሠራሉ።",
+  q4: "ማስታወሻዬን ማን ማንበብ ይችላል?",
+  a4: "በስልክዎ ላይ ዕለትን መክፈት የሚችል ሰው ብቻ። ማስታወሻዎችና የንስሐ ዝግጅት በስልክዎ ላይ እንጂ በሌላ ቦታ አይቀመጡም። ስልክ ከመቀየርዎ በፊት በቅንብሮች ውስጥ ምትኬ ያስቀምጡ።",
+  q5: "ዝማኔዎች እንዴት ይደርሱኛል?",
+  a5: "አዲስ ስሪት ሲወጣ ዕለት ይነግርዎታል፣ ያወርደዋል፣ መጫኛውንም ይከፍታል። መረጃዎ በቦታው ይቆያል።",
+  q6: "ለአይፎን አለ?",
+  a6: "የለም። ዕለት ለአንድሮይድ ብቻ ነው።",
+  footFree: "ዕለት ነጻና ክፍት ምንጭ ነው።",
+  footLabel: "ማያያዣዎች",
+  footReleases: "ሁሉም ስሪቶች",
+  footReport: "ችግር ያሳውቁ",
+};
+
+// Sentences that are put together while the page runs.
+const LINES = {
+  en: {
+    title: "Elet ዕለት: Ethiopian Orthodox prayer hours, fasts and feasts",
+    toDark: "Use dark theme",
+    toLight: "Use light theme",
+    place: "Bete Giyorgis, Lalibela",
+    placeNow: "Lalibela, right now",
+    bell: "Hear the bell",
+    bellStop: "Stop the bell",
+    release: (r) => `Version ${r.version}, ${r.sizes.full} MB. Free and open source.`,
+    releaseFull: (r) => `Version ${r.version}, ${r.sizes.full} MB. Works on every phone with Android 8 or newer.`,
+    wait: (h, m) => `in ${[h && `${h} hour${h > 1 ? "s" : ""}`, m && `${m} minute${m > 1 ? "s" : ""}`].filter(Boolean).join(" ")}`,
+    next: (hour, wait) => `Where you are, the next hour is <span lang="am">${hour.am}</span> at ${hour.t}, <b>${wait}</b>.`,
+    days: (n) => `${n} days`,
+    until: (n) => (n === 0 ? ", today" : n === 1 ? ", tomorrow" : `, in ${n} days`),
+    today: "Today",
+  },
+  am: {
+    title: "ዕለት፦ የኢትዮጵያ ኦርቶዶክስ ተዋሕዶ የጸሎት ሰዓታት፣ አጽዋማትና በዓላት",
+    toDark: "ወደ ጨለማ ገጽታ ቀይር",
+    toLight: "ወደ ብርሃን ገጽታ ቀይር",
+    place: "ቤተ ጊዮርጊስ፣ ላሊበላ",
+    placeNow: "ላሊበላ አሁን",
+    bell: "ደወሉን ይስሙ",
+    bellStop: "ደወሉን ያቁሙ",
+    release: (r) => `ስሪት ${r.version}፣ ${r.sizes.full} MB። ነጻና ክፍት ምንጭ።`,
+    releaseFull: (r) => `ስሪት ${r.version}፣ ${r.sizes.full} MB። አንድሮይድ 8 እና ከዚያ በላይ ባላቸው ስልኮች ሁሉ ይሠራል።`,
+    wait: (h, m) => `${[h && `ከ${h} ሰዓት`, m && `ከ${m} ደቂቃ`].filter(Boolean).join(" ")} በኋላ`,
+    next: (hour, wait) => `ባሉበት ቦታ ቀጣዩ የጸሎት ሰዓት ${hour.am} ነው፤ ${ethiopianClock(hour.h).part} ${ethiopianClock(hour.h).text}፣ <b>${wait}</b>።`,
+    days: (n) => `${n} ቀናት`,
+    until: (n) => (n === 0 ? "፣ ዛሬ" : n === 1 ? "፣ ነገ" : `፣ ${n} ቀናት ቀርተዋል`),
+    today: "ዛሬ",
+  },
 };
 
 const HOURS = [
-  { h: 7,  num: "፩", am: "ነግህ",        en: "Morning prayer",     t: "07:00" },
-  { h: 9,  num: "፪", am: "ሠለስት",       en: "Third hour",          t: "09:00" },
-  { h: 12, num: "፫", am: "ቀትር",        en: "Sixth hour",          t: "12:00" },
-  { h: 15, num: "፬", am: "ተስዓቱ ሰዓት",   en: "Ninth hour",          t: "15:00" },
-  { h: 17, num: "፭", am: "ሠርክ",        en: "Evening prayer",     t: "17:00" },
-  { h: 21, num: "፮", am: "ንዋም",        en: "Compline",            t: "21:00" },
-  { h: 24, num: "፯", am: "መንፈቀ ሌሊት",   en: "Midnight",            t: "00:00" },
+  { h: 7, am: "ነግህ", en: "Morning prayer", t: "07:00" },
+  { h: 9, am: "ሠለስት", en: "Third hour", t: "09:00" },
+  { h: 12, am: "ቀትር", en: "Sixth hour", t: "12:00" },
+  { h: 15, am: "ተስዓቱ ሰዓት", en: "Ninth hour", t: "15:00" },
+  { h: 17, am: "ሠርክ", en: "Evening prayer", t: "17:00" },
+  { h: 21, am: "ንዋም", en: "Compline", t: "21:00" },
+  { h: 24, am: "መንፈቀ ሌሊት", en: "Midnight", t: "00:00" },
 ];
 
-// Tensae (Ethiopian Easter) for 2018–2041 E.C., generated from the app's
-// Bahire Hasab engine (YEBEALAT_MAWECHA_2018_2041). [E.C. year, Gregorian date]
-const TENSAE = [
-  [2018,"2026-04-12"],[2019,"2027-05-02"],[2020,"2028-04-16"],[2021,"2029-04-08"],
-  [2022,"2030-04-28"],[2023,"2031-04-13"],[2024,"2032-05-02"],[2025,"2033-04-24"],
-  [2026,"2034-04-09"],[2027,"2035-04-29"],[2028,"2036-04-20"],[2029,"2037-04-05"],
-  [2030,"2038-04-25"],[2031,"2039-04-17"],[2032,"2040-05-06"],[2033,"2041-04-21"],
-  [2034,"2042-04-13"],[2035,"2043-05-03"],[2036,"2044-04-24"],[2037,"2045-04-09"],
-  [2038,"2046-04-29"],[2039,"2047-04-21"],[2040,"2048-04-05"],[2041,"2049-04-25"],
-];
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const page = document.documentElement;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const DAY_MS = 86400000;
+const HOUR_MS = 3600000;
 
-const motion = matchMedia("(prefers-reduced-motion: reduce)");
-const localizedText = document.querySelectorAll("[data-i18n]");
-const localizedAlt = document.querySelectorAll("[data-i18n-alt]");
-const english = new Map([...localizedText].map((element) => [element, element.textContent]));
-const englishAlt = new Map([...localizedAlt].map((element) => [element, element.alt]));
-const languageButton = document.querySelector("#lang-toggle");
-const themeButton = document.querySelector("#theme-toggle");
-const yearSelect = document.querySelector("#hasab-year");
-const easterDates = new Map(TENSAE);
-let language = navigator.language.startsWith("am") ? "am" : "en";
-try {
-  const saved = localStorage.getItem("elet-lang");
-  if (saved === "en" || saved === "am") language = saved;
-} catch {
-  // The page still works when the browser disables local storage.
+function remember(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* The page works without storage. */ }
 }
-const savedTheme = (() => {
-  try { return localStorage.getItem("elet-theme"); } catch { return null; }
-})();
-let theme = savedTheme === "dark" || savedTheme === "light"
-  ? savedTheme
-  : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+
+/* ------------------------------------------------------ language and theme */
+let language = page.lang === "am" ? "am" : "en";
+let theme = page.dataset.theme === "dark" ? "dark" : "light";
+const line = () => LINES[language];
+const english = new Map($$("[data-i18n]").map((element) => [element, element.innerHTML]));
+const englishLabel = new Map($$("[data-i18n-label]").map((element) => [element, element.getAttribute("aria-label")]));
+const englishAlt = new Map($$("[data-i18n-alt]").map((element) => [element, element.alt]));
+const languageButton = $("#lang-toggle");
+const themeButton = $("#theme-toggle");
+
+function showScreens() {
+  $$("[data-screen]").forEach((image) => {
+    const source = `assets/app/${image.dataset.screen}-${language}-${theme}.webp`;
+    if (image.getAttribute("src") !== source) image.src = source;
+  });
+}
 
 function applyTheme() {
-  const dark = theme === "dark";
-  document.documentElement.dataset.theme = theme;
-  themeButton.setAttribute("aria-label", dark
-    ? (language === "am" ? translations.themeLight : "Use light theme")
-    : (language === "am" ? "ወደ ጥቁር ገጽታ ቀይር" : "Use dark theme"));
-  themeButton.title = themeButton.getAttribute("aria-label");
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#211d1a" : "#f6f1e8";
+  page.dataset.theme = theme;
+  const label = theme === "dark" ? line().toLight : line().toDark;
+  themeButton.setAttribute("aria-label", label);
+  themeButton.title = label;
+  showScreens();
+  paintBrowserBar();
 }
 
-themeButton.addEventListener("click", () => {
-  theme = theme === "dark" ? "light" : "dark";
-  try { localStorage.setItem("elet-theme", theme); } catch {}
-  applyTheme();
-});
-
-let release = null;
-
-function updateTensae() {
-  const date = new Date(`${easterDates.get(Number(yearSelect.value))}T12:00:00Z`);
-  const format = new Intl.DateTimeFormat(language === "am" ? "am-ET" : "en-GB", {
-    calendar: "gregory", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
-  });
-  document.querySelector("#tensae-date").textContent = format.format(date);
+function paintBrowserBar() {
+  const onScene = $(".header-bar").classList.contains("on-dark");
+  $('meta[name="theme-color"]').content = onScene ? "#140d0a" : theme === "dark" ? "#211d1a" : "#f7f2ea";
 }
-
-function renderRelease() {
-  const fallback = language === "am" ? "ነጻ · ክፍት ምንጭ · ያለ መለያ" : "Free · Open source · No account";
-  const details = release
-    ? [release.version, `${release.megabytes} MB`, language === "am" ? "ነጻና ክፍት ምንጭ" : "Free and open source"].join(" · ")
-    : fallback;
-  document.querySelectorAll("[data-release-meta]").forEach((element) => { element.textContent = details; });
-}
-
-const today = new Date().toISOString().slice(0, 10);
-const [nextYear] = TENSAE.find(([, date]) => date >= today) ?? TENSAE.at(-1);
-for (const [year] of TENSAE) yearSelect.add(new Option(year, year, false, year === nextYear));
-yearSelect.addEventListener("change", updateTensae);
-document.querySelector("#hasab-date").hidden = false;
-languageButton.hidden = false;
-languageButton.addEventListener("click", () => {
-  language = language === "am" ? "en" : "am";
-  try { localStorage.setItem("elet-lang", language); } catch {}
-  applyLanguage();
-});
-async function loadRelease() {
-  try {
-    const response = await fetch("https://api.github.com/repos/Joelorbit/Elet/releases/latest", {
-      headers: { Accept: "application/vnd.github+json" },
-    });
-    if (!response.ok) return;
-    const data = await response.json();
-    const asset = data.assets?.find(({ name }) => name === "Elet-Release.apk");
-    if (!asset || !data.tag_name) return;
-    const url = new URL(asset.browser_download_url);
-    if (url.origin !== "https://github.com" || !url.pathname.startsWith("/Joelorbit/Elet/releases/download/")) return;
-    document.querySelectorAll("[data-apk]").forEach((element) => { element.href = url.href; });
-    release = { version: data.tag_name, megabytes: Math.round(asset.size / 1048576) };
-    renderRelease();
-  } catch {
-    // The stable latest-release URL works independently of the GitHub API.
-  }
-}
-void loadRelease();
-
 
 function applyLanguage() {
   const amharic = language === "am";
-  document.documentElement.lang = language;
-  document.title = amharic ? "ዕለት | የኢትዮጵያ ኦርቶዶክስ ጓደኛ" : "Elet ዕለት | An Ethiopian Orthodox companion";
-  localizedText.forEach((element) => {
-    element.textContent = amharic ? translations[element.dataset.i18n] : english.get(element);
-  });
-  localizedAlt.forEach((element) => {
-    element.alt = amharic ? translations[element.dataset.i18nAlt] : englishAlt.get(element);
-  });
-  document.querySelectorAll("[data-i18n-label]").forEach((element) => {
-    if (!element.dataset.enLabel) element.dataset.enLabel = element.getAttribute("aria-label");
-    element.setAttribute("aria-label", amharic ? translations[element.dataset.i18nLabel] : element.dataset.enLabel);
-  });
-  document.querySelectorAll(".day-rail a").forEach((link, index) => {
+  page.lang = language;
+  document.title = line().title;
+  english.forEach((html, element) => { element.innerHTML = amharic ? AMHARIC[element.dataset.i18n] : html; });
+  englishLabel.forEach((label, element) => { element.setAttribute("aria-label", amharic ? AMHARIC[element.dataset.i18nLabel] : label); });
+  englishAlt.forEach((alt, element) => { element.alt = amharic ? AMHARIC[element.dataset.i18nAlt] : alt; });
+  $$(".track a").forEach((link, index) => {
     const hour = HOURS[index];
-    link.setAttribute("aria-label", `${amharic ? hour.am : hour.en}, ${hour.t}`);
+    const clock = ethiopianClock(hour.h);
+    link.setAttribute("aria-label", amharic ? `${hour.am}፣ ${clock.part} ${clock.text}` : `${hour.en}, ${hour.t}`);
   });
   languageButton.textContent = amharic ? "English" : "አማርኛ";
   languageButton.lang = amharic ? "en" : "am";
-  document.querySelector(".nav").setAttribute("aria-label", amharic ? "ዋና ማውጫ" : "Main navigation");
   applyTheme();
-  updateTensae();
-  renderRelease();
-  renderNext();
-  renderLive();
+  showRelease();
+  showNextHour();
+  showYear();
+  showBell();
+  day?.relabel();
+  page.classList.remove("translating");
 }
 
-
-function watchSize(element, resize) {
-  if ("ResizeObserver" in window) {
-    new ResizeObserver(resize).observe(element);
-  } else {
-    window.addEventListener("resize", resize);
+languageButton.hidden = false;
+languageButton.addEventListener("click", () => {
+  language = language === "am" ? "en" : "am";
+  remember("elet-lang", language);
+  const address = new URL(location.href);
+  if (address.searchParams.has("lang")) {
+    address.searchParams.delete("lang");
+    history.replaceState(null, "", address);
   }
+  applyLanguage();
+});
+themeButton.hidden = false;
+themeButton.addEventListener("click", () => {
+  theme = theme === "dark" ? "light" : "dark";
+  remember("elet-theme", theme);
+  applyTheme();
+});
+
+/* ---------------------------------------------------------- latest release */
+let release = null;
+
+function showRelease() {
+  if (!release) return;
+  $$("[data-release]").forEach((element) => { element.textContent = line().release(release); });
+  $$("[data-release-full]").forEach((element) => { element.textContent = line().releaseFull(release); });
 }
 
-// The next prayer hour where the visitor is, with the milliseconds until it begins.
-function nextPrayer(now = new Date()) {
-  const minutes = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
-  for (const hour of HOURS) {
-    if (hour.h * 60 > minutes) return { hour, ms: (hour.h * 60 - minutes) * 60000 };
-  }
-  return { hour: HOURS[0], ms: (24 * 60 - minutes + HOURS[0].h * 60) * 60000 };
+// The links in the page always reach the newest files. GitHub only adds the version and sizes.
+// It allows few requests from one address, which many phones can share, so an answer is kept
+// for an hour.
+async function loadRelease() {
+  try {
+    const kept = JSON.parse(localStorage.getItem("elet-release") ?? "null");
+    if (kept && Date.now() - kept.at < HOUR_MS) { useRelease(kept.release); return; }
+  } catch { /* Ask GitHub instead. */ }
+  try {
+    const response = await fetch("https://api.github.com/repos/Joelorbit/Elet/releases/latest", { headers: { Accept: "application/vnd.github+json" } });
+    if (!response.ok) return;
+    const data = await response.json();
+    const megabytes = (name) => {
+      const asset = data.assets?.find((item) => item.name === name);
+      return asset ? Math.round(asset.size / 1048576) : 0;
+    };
+    const sizes = { full: megabytes("Elet-Release.apk"), "arm64-v8a": megabytes("Elet-Release-arm64-v8a.apk"), "armeabi-v7a": megabytes("Elet-Release-armeabi-v7a.apk") };
+    if (!sizes.full || !data.tag_name) return;
+    useRelease({ version: String(data.tag_name).replace(/^v/, ""), sizes });
+    remember("elet-release", JSON.stringify({ at: Date.now(), release }));
+  } catch { /* The download links do not depend on this. */ }
 }
 
-function formatWait(ms) {
-  const total = Math.max(1, Math.round(ms / 60000));
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  if (language === "am") return h ? `በ${h} ሰዓት ${m} ደቂቃ` : `በ${m} ደቂቃ`;
-  return h ? `in ${h} h ${String(m).padStart(2, "0")} min` : `in ${m} min`;
+function useRelease(found) {
+  release = found;
+  $$("[data-file]").forEach((link) => {
+    const size = release.sizes[link.dataset.file];
+    if (size) $("[data-size]", link).textContent = `${size} MB`;
+  });
+  showRelease();
 }
 
-function renderNext() {
-  const { hour, ms } = nextPrayer();
-  const target = document.querySelector("#hero-next");
-  if (!target) return;
-  target.textContent = language === "am"
-    ? `ባሉበት ቀጣዩ ጸሎት፦ ${hour.am} · ${hour.t} · ${formatWait(ms)}`
-    : `Next hour where you are: ${hour.am}, ${hour.t}, ${formatWait(ms)}`;
-}
-
-/* ------------------------------------------------------------------ */
-/* A day at Bete Giyorgis                                              */
-/* ------------------------------------------------------------------ */
-
-const LALIBELA = { lat: 12.0317, lon: 39.0473, utcOffset: 3 };
-const HOUR_MS = 3600000;
-
-function lalibelaDayStart(now = Date.now()) {
-  const offset = LALIBELA.utcOffset * HOUR_MS;
-  return Math.floor((now + offset) / 86400000) * 86400000 - offset;
-}
-const lalibelaHoursNow = () => (Date.now() - lalibelaDayStart()) / HOUR_MS;
-
+/* ------------------------------------------------------------------ clocks */
 function clockText(hours) {
   const total = Math.round((((hours % 24) + 24) % 24) * 60) % 1440;
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
-function renderLive() {
-  const target = document.querySelector("#day-live");
-  if (!target) return;
-  const time = clockText(lalibelaHoursNow());
-  target.textContent = language === "am"
-    ? `አሁን ላሊበላ ባለው ብርሃን የበራ፤ በላሊበላ ሰዓት ${time}።`
-    : `Lit as Lalibela is lit right now, at ${time} local time.`;
+// Ethiopian time counts from dawn, so 07:00 is one o’clock in the morning.
+function ethiopianClock(hours) {
+  const total = Math.round((((hours % 24) + 24) % 24) * 60) % 1440;
+  const h = Math.floor(total / 60);
+  const part = h < 6 ? "ሌሊት" : h < 9 ? "ጠዋት" : h < 12 ? "ረፋድ" : h < 13 ? "ቀትር" : h < 17 ? "ከሰዓት" : h < 22 ? "ምሽት" : "ሌሊት";
+  return { text: `${(h + 6) % 12 || 12}፡${String(total % 60).padStart(2, "0")}`, part: hours === 24 || hours === 0 ? "እኩለ ሌሊት" : part };
 }
 
-// Direction to the sun over Lalibela (x east, y north, z up) at a UTC time in ms.
-function sunDirection(ms) {
-  const rad = Math.PI / 180;
-  const d = ms / 86400000 - 10957.5;
-  const g = (357.529 + 0.98560028 * d) * rad;
-  const q = 280.459 + 0.98564736 * d;
-  const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;
-  const e = (23.439 - 0.00000036 * d) * rad;
-  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
-  const dec = Math.asin(Math.sin(e) * Math.sin(L));
-  const gmst = 18.697374558 + 24.06570982441908 * d;
-  const ha = (gmst * 15 + LALIBELA.lon) * rad - ra;
-  const lat = LALIBELA.lat * rad;
-  const alt = Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha));
-  const az = Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(lat) - Math.sin(lat) * Math.cos(ha));
-  return [Math.cos(alt) * Math.sin(az), Math.cos(alt) * Math.cos(az), Math.sin(alt)];
+function showNextHour() {
+  const now = new Date();
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  const hour = HOURS.find((item) => item.h * 60 > minutes) ?? HOURS[0];
+  const wait = (hour.h * 60 - minutes + 1440) % 1440 || 1440;
+  const target = $("#next-hour");
+  target.innerHTML = line().next(hour, line().wait(Math.floor(wait / 60), wait % 60));
+  target.hidden = false;
 }
 
-const smooth = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
+/* -------------------------------------------------------- the movable year */
+// The day of the Ethiopian year on which the Fast of Nineveh begins, 2018 to 2041 E.C.,
+// from the app’s Bahire Hasab table (YEBEALAT_MAWECHA_2018_2041). Every other movable
+// day is a fixed number of days later.
+const FIRST_YEAR = 2018;
+const NINEVEH = [145, 165, 149, 141, 161, 146, 165, 157, 142, 162, 153, 138, 158, 150, 169, 154, 146, 166, 157, 142, 162, 154, 138, 158];
+const HAMLE_4 = 304;
+const MOVABLE = [
+  { id: "nineveh", after: 0, days: 3, en: ["Fast of Nineveh"], am: ["ጾመ ነነዌ"], short: { en: "Nineveh", am: "ነነዌ" } },
+  { id: "lent", after: 14, days: 55, en: ["Great Lent"], am: ["ዐቢይ ጾም"], short: { en: "Great Lent", am: "ዐቢይ ጾም" } },
+  { id: "debre-zeyt", after: 41, dot: true, en: ["Debre Zeyt", "Mount of Olives"], am: ["ደብረ ዘይት", "የዐቢይ ጾም እኩሌታ"] },
+  { id: "hosanna", after: 62, dot: true, en: ["Hosanna", "Palm Sunday"], am: ["ሆሣዕና", "በዓለ ዘንባባ"] },
+  { id: "siklet", after: 67, en: ["Siklet", "Good Friday"], am: ["ስቅለት", "ዓርበ ስቅለት"] },
+  { id: "tensae", after: 69, dot: true, en: ["Tensae", "Easter"], am: ["ትንሣኤ", "ፋሲካ"], short: { en: "Tensae", am: "ትንሣኤ" } },
+  { id: "rikbe-kahnat", after: 93, en: ["Rikbe Kahnat", "Assembly of priests"], am: ["ርክበ ካህናት", "የካህናት ጉባኤ"] },
+  { id: "erget", after: 108, dot: true, side: "before", en: ["Erget", "Ascension"], am: ["ዕርገት", "ከትንሣኤ በኋላ 40ኛው ቀን"], short: { en: "Erget", am: "ዕርገት" } },
+  { id: "peraqlitos", after: 118, dot: true, side: "after", en: ["Peraqlitos", "Pentecost"], am: ["ጰራቅሊጦስ", "ከትንሣኤ በኋላ 50ኛው ቀን"], short: { en: "Peraqlitos", am: "ጰራቅሊጦስ" } },
+  { id: "apostles", after: 119, until: HAMLE_4, en: ["Fast of the Apostles"], am: ["ጾመ ሐዋርያት"], short: { en: "Apostles", am: "ሐዋርያት" } },
+  { id: "salvation", after: 121, en: ["Tsome Dihnet", "Wednesday and Friday fasts resume"], am: ["ጾመ ድኅነት", "የረቡዕና የዓርብ ጾም መመለሻ"] },
+];
+const FIXED = [
+  { id: "prophets", from: 75, to: 118, short: { en: "Prophets", am: "ነቢያት" } },
+  { id: "filseta", from: 331, to: 345, short: { en: "Filseta", am: "ፍልሰታ" } },
+];
+const MONTHS = {
+  en: ["Meskerem", "Tikimt", "Hidar", "Tahsas", "Tir", "Yekatit", "Megabit", "Miazia", "Ginbot", "Sene", "Hamle", "Nehasse", "Pagume"],
+  am: ["መስከረም", "ጥቅምት", "ኅዳር", "ታኅሣሥ", "ጥር", "የካቲት", "መጋቢት", "ሚያዝያ", "ግንቦት", "ሰኔ", "ሐምሌ", "ነሐሴ", "ጳጉሜን"],
 };
-const mix3 = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
-const scale3 = (a, k) => a.map((value) => value * k);
-const normalize3 = (a) => scale3(a, 1 / Math.hypot(...a));
-const MOON = normalize3([-0.35, 0.3, 0.88]);
 
-function lightFor(sun) {
-  const e = sun[2];
-  const up = smooth(-0.03, 0.09, e);
-  const high = smooth(0.05, 0.6, e);
-  const twilight = smooth(-0.22, 0.0, e) * (1 - smooth(0.04, 0.32, e));
-  const useSun = e > -0.03;
-  const keyDir = useSun ? sun : MOON;
-  const keyCol = useSun
-    ? scale3(mix3([1.0, 0.4, 0.14], [1.0, 0.88, 0.72], high), (3.1 - 0.6 * high) * up)
-    : scale3([0.36, 0.46, 0.78], 0.75 * smooth(-0.03, -0.16, e));
-  let skyTop = mix3([0.03, 0.045, 0.11], [0.33, 0.41, 0.56], smooth(-0.06, 0.3, e));
-  skyTop = mix3(skyTop, [0.46, 0.27, 0.3], twilight * 0.7);
-  const skyLow = mix3([0.012, 0.012, 0.025], [0.3, 0.19, 0.12], up);
-  const morning = sun[0] > 0 ? 1 : 0.2;
-  return {
-    keyDir,
-    keyCol,
-    skyTop,
-    skyLow,
-    mistCol: mix3([0.05, 0.06, 0.11], [0.34, 0.22, 0.17], up),
-    mist: 0.6 * smooth(-0.14, 0.0, e) * (1 - smooth(0.08, 0.3, e)) * morning,
-    night: smooth(0.07, -0.1, e),
+const isLeap = (year) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+// Midnight UTC of 1 Meskerem: 11 September, or 12 before a Gregorian leap year.
+const yearStart = (year) => Date.UTC(year + 7, 8, isLeap(year + 8) ? 12 : 11);
+
+function dayOfYear(year, day) {
+  return { year, day, month: Math.floor((day - 1) / 30) + 1, date: ((day - 1) % 30) + 1, utc: yearStart(year) + (day - 1) * DAY_MS };
+}
+
+function movableDates(year) {
+  const start = NINEVEH[year - FIRST_YEAR];
+  return MOVABLE.map((item) => {
+    const from = start + item.after;
+    const to = item.until ?? from + (item.days ?? 1) - 1;
+    return { ...item, from: dayOfYear(year, from), to: dayOfYear(year, to), length: to - from + 1, fast: Boolean(item.days || item.until) };
+  });
+}
+
+const today = () => {
+  const now = new Date();
+  return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+};
+const tensaeOf = (year) => dayOfYear(year, NINEVEH[year - FIRST_YEAR] + 69);
+const lastYear = FIRST_YEAR + NINEVEH.length - 1;
+let nextTensaeYear = FIRST_YEAR;
+while (nextTensaeYear < lastYear && tensaeOf(nextTensaeYear).utc < today()) nextTensaeYear += 1;
+
+const yearSelect = $("#year-select");
+for (let year = FIRST_YEAR; year <= lastYear; year += 1) yearSelect.add(new Option("", year, false, year === nextTensaeYear));
+const ethiopianDate = (d, withYear) => (language === "am"
+  ? `${MONTHS.am[d.month - 1]} ${d.date}${withYear ? ` ቀን ${d.year} ዓ.ም.` : ""}`
+  : `${MONTHS.en[d.month - 1]} ${d.date}${withYear ? `, ${d.year} E.C.` : ""}`);
+const ethiopianSpan = (from, to) => (from.month === to.month
+  ? `${ethiopianDate(from)}–${to.date}`
+  : `${ethiopianDate(from)} – ${ethiopianDate(to)}`);
+const gregorian = (options) => new Intl.DateTimeFormat(language === "am" ? "am-ET" : "en-GB", { calendar: "gregory", timeZone: "UTC", day: "numeric", month: "long", ...options });
+// "22–24 February", but "8 March – 1 May": the browser spaces the dash differently in each language.
+const gregorianSpan = (from, to) => gregorian().formatRange(from, to)
+  .replace(/\s*–\s*/, new Date(from).getUTCMonth() === new Date(to).getUTCMonth() ? "–" : " – ");
+
+const strip = $("#strip");
+const marks = {};
+function buildStrip() {
+  const add = (className, id) => {
+    const element = document.createElement("span");
+    element.className = className;
+    if (id) element.dataset.id = id;
+    strip.append(element);
+    return element;
   };
+  add("strip-line");
+  marks.months = MONTHS.en.map((_, i) => {
+    const month = add(`strip-month${i % 3 === 0 && i < 12 ? " is-quarter" : ""}`);
+    month.style.left = `${(i * 30 / 365) * 100}%`;
+    return month;
+  });
+  for (const item of [...FIXED, ...MOVABLE]) {
+    const fixed = "to" in item;
+    if (!fixed && !item.dot && !item.days && !item.until) continue;
+    const mark = add(item.dot ? `strip-dot moves${item.id === "tensae" ? " is-tensae" : ""}` : `strip-bar moves${fixed ? " is-fixed" : ""}`, item.id);
+    let name = null;
+    if (item.short) {
+      const place = item.id === "tensae" ? "is-tensae" : item.dot ? `above is-minor ${item.side}` : "below";
+      name = add(`strip-name moves ${place}`, item.id);
+    }
+    marks[item.id] = { mark, name };
+  }
+  marks.today = add("strip-today");
+  marks.today.append(document.createElement("span"));
 }
 
-const VERTEX = `attribute vec2 aPos; void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }`;
-
-const FRAGMENT = `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-uniform vec2 uRes;
-uniform float uClock;
-uniform vec3 uKeyDir;
-uniform vec3 uKeyCol;
-uniform vec3 uSkyTop;
-uniform vec3 uSkyLow;
-uniform vec3 uMistCol;
-uniform float uNight;
-uniform float uMist;
-uniform float uTilt;
-uniform float uYaw;
-uniform float uZoom;
-uniform vec2 uOffset;
-uniform vec2 uPilgrims[16];
-uniform vec3 uTrees[18];
-
-const float FLOOR = -1.0;
-const float TOP = 0.42;
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-float fbm(vec2 p) {
-  float v = 0.0; float a = 0.5;
-  for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + vec2(17.0, 9.0); a *= 0.5; }
-  return v;
-}
-float sdBox(vec2 p, vec2 b) { vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
-float sdCross(vec2 p, float l, float w) { return min(sdBox(p, vec2(l, w)), sdBox(p, vec2(w, l))); }
-float pitSD(vec2 p) { return sdBox(p, vec2(1.32)) - 0.08; }
-float trenchSD(vec2 p) { return sdBox(p - vec2(-2.1, 0.35), vec2(0.74, 0.12)); }
-
-// Height of the rock: ground at 0, the courtyard floor at -1, and the church,
-// a cross cut down into the rock, with its roof level with the ground.
-float H(vec2 p) {
-  float h = 0.0;
-  float pit = pitSD(p);
-  if (pit < 0.0) {
-    h = FLOOR;
-  } else if (trenchSD(p) < 0.0) {
-    h = mix(FLOOR, -0.16, clamp((-p.x - 1.38) / 1.46, 0.0, 1.0));
-  }
-  if (sdCross(p, 1.0, 0.34) < 0.0) {
-    h = 0.0;
-    if (sdCross(p, 0.88, 0.25) < 0.0) h = 0.02;
-    if (sdCross(p, 0.74, 0.16) < 0.0) h = 0.036;
-    if (sdCross(p, 0.58, 0.075) < 0.0) h = 0.05;
-    return h;
-  }
-  float r = length(p);
-  if (pit < 0.0 && abs(r - 1.19) < 0.08) {
-    for (int i = 0; i < 16; i++) {
-      vec2 q = p - uPilgrims[i];
-      float d2 = dot(q, q);
-      if (d2 < 0.0006) h = max(h, FLOOR + 0.03 + 0.06 * sqrt(1.0 - d2 / 0.0006));
+function placeStrip(year, dates) {
+  const share = (day) => `${((day - 1) / 365) * 100}%`;
+  const place = ({ id, short, dot }, from, to) => {
+    const { mark, name } = marks[id] ?? {};
+    if (!mark) return;
+    mark.style.left = dot ? share(from + 0.5) : share(from);
+    if (!dot) mark.style.width = `calc(${((to - from + 1) / 365) * 100}% - 2px)`;
+    if (name) {
+      name.textContent = short[language];
+      name.style.left = dot ? share(from + 0.5) : share((from + to + 1) / 2);
     }
-  } else if (r > 1.95 && h > -0.01) {
-    for (int i = 0; i < 18; i++) {
-      vec2 q = p - uTrees[i].xy;
-      float d2 = dot(q, q);
-      float r2 = uTrees[i].z * uTrees[i].z;
-      if (d2 < r2) h = max(h, uTrees[i].z * 1.5 * sqrt(1.0 - d2 / r2));
-    }
-  }
-  return h;
-}
-
-float shadow(vec3 ro, vec3 rd) {
-  float res = 1.0;
-  float t = 0.004;
-  for (int i = 0; i < 64; i++) {
-    vec3 q = ro + rd * t;
-    if (q.z > TOP) break;
-    float d = q.z - H(q.xy);
-    if (d < 0.0) return 0.0;
-    res = min(res, 16.0 * d / t);
-    t += clamp(d * 0.6, 0.008, 0.04);
-  }
-  return clamp(res, 0.0, 1.0);
-}
-
-void main() {
-  vec2 s = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y * 2.0 * uZoom - uOffset;
-  vec2 right = vec2(cos(uYaw), sin(uYaw));
-  vec2 fwd = vec2(-right.y, right.x);
-  vec3 dir = normalize(vec3(fwd * sin(uTilt), -cos(uTilt)));
-  vec3 up = vec3(fwd * cos(uTilt), sin(uTilt));
-  vec3 O = vec3(0.0, 0.0, -0.45) + vec3(right, 0.0) * s.x + up * s.y - dir * 4.0;
-  float tA = (O.z - TOP) / -dir.z;
-  float tB = (O.z - FLOOR + 0.01) / -dir.z;
-  float dt = (tB - tA) / 84.0;
-  float t = tA;
-  float tPrev = tA;
-  bool hit = false;
-  for (int i = 0; i < 86; i++) {
-    vec3 q = O + dir * t;
-    if (q.z < H(q.xy)) { hit = true; break; }
-    tPrev = t;
-    t += dt;
-  }
-  if (hit) {
-    float a = tPrev; float b = t;
-    for (int k = 0; k < 7; k++) {
-      float m = 0.5 * (a + b);
-      vec3 q = O + dir * m;
-      if (q.z < H(q.xy)) b = m; else a = m;
-    }
-    t = b;
-  } else {
-    t = (O.z - FLOOR) / -dir.z;
-  }
-  vec3 P = O + dir * t;
-
-  vec2 e = vec2(0.0025, 0.0);
-  float hx = H(P.xy + e.xy) - H(P.xy - e.xy);
-  float hy = H(P.xy + e.yx) - H(P.xy - e.yx);
-  vec3 n = normalize(vec3(-hx, -hy, 2.0 * e.x));
-
-  float hHere = H(P.xy);
-  bool onTop = abs(P.z - hHere) < 0.012;
-  float c = sdCross(P.xy, 1.0, 0.34);
-  float pit = pitSD(P.xy);
-  bool carved = pit < 0.0 || trenchSD(P.xy) < 0.0;
-  bool ring = pit < 0.0 && abs(length(P.xy) - 1.19) < 0.1;
-  float rough = fbm(P.xy * 7.0);
-
-  // 0 ground, 1 courtyard floor, 2 courtyard wall, 3 roof, 4 church wall, 5 tree, 6 pilgrim
-  float m = 0.0;
-  if (onTop) {
-    if (c < 0.0) m = 3.0;
-    else if (carved && P.z < -0.12) m = (ring && P.z > FLOOR + 0.02) ? 6.0 : 1.0;
-    else if (P.z > 0.015) m = 5.0;
-  } else {
-    if (P.z > 0.0) m = 5.0;
-    else if (ring && P.z < FLOOR + 0.1) m = 6.0;
-    else m = abs(c) < 0.04 ? 4.0 : 2.0;
-  }
-
-  vec3 alb;
-  float win = 0.0;
-  if (m == 0.0) {
-    alb = mix(vec3(0.55, 0.36, 0.24), vec3(0.64, 0.53, 0.33), fbm(P.xy * 1.6 + 4.0));
-    alb = mix(alb, vec3(0.33, 0.38, 0.19), smoothstep(0.55, 0.74, fbm(P.xy * 0.9 + 11.0)) * 0.8);
-    alb *= 0.8 + 0.32 * rough;
-  } else if (m == 1.0) {
-    alb = vec3(0.47, 0.3, 0.22) * (0.78 + 0.36 * rough);
-  } else if (m == 2.0) {
-    alb = vec3(0.64, 0.39, 0.29) * (0.86 + 0.14 * sin(P.z * 48.0 + rough * 7.0)) * (0.85 + 0.25 * rough);
-  } else if (m == 3.0) {
-    alb = mix(vec3(0.74, 0.5, 0.38), vec3(0.6, 0.58, 0.48), smoothstep(0.5, 0.78, fbm(P.xy * 4.5)) * 0.5);
-    alb *= 0.88 + 0.22 * rough;
-  } else if (m == 4.0) {
-    alb = vec3(0.7, 0.45, 0.33) * (0.9 + 0.16 * rough);
-    float along = abs(n.x) > abs(n.y) ? P.y : P.x;
-    float f = fract(along * 3.0 + 0.5);
-    float rows = max(step(-0.64, P.z) * step(P.z, -0.48), step(-0.34, P.z) * step(P.z, -0.2));
-    win = rows * step(0.4, f) * step(f, 0.6);
-    alb = mix(alb, vec3(0.12, 0.06, 0.04), win);
-  } else if (m == 5.0) {
-    alb = vec3(0.17, 0.25, 0.11) * (0.5 + 0.9 * noise(P.xy * 70.0));
-  } else {
-    alb = vec3(0.95, 0.93, 0.88);
-  }
-  alb = pow(alb, vec3(2.2));
-
-  if (m < 4.0 && onTop) {
-    n = normalize(n + vec3(noise(P.xy * 38.0) - 0.5, noise(P.yx * 38.0 + 3.0) - 0.5, 0.0) * 0.16);
-  }
-
-  float ndl = max(dot(n, uKeyDir), 0.0);
-  float sh = ndl > 0.0 ? shadow(P + n * 0.004 + vec3(0.0, 0.0, 0.002), uKeyDir) : 0.0;
-  float ao = mix(0.3, 1.0, smoothstep(FLOOR, 0.0, P.z));
-  if (onTop && (m == 1.0 || m == 6.0)) ao *= mix(0.5, 1.0, smoothstep(0.0, 0.3, min(-pit, c)));
-  vec3 amb = mix(uSkyLow, uSkyTop, clamp(n.z * 0.5 + 0.5, 0.0, 1.0)) * ao;
-  vec3 col = alb * (amb + uKeyCol * ndl * sh);
-
-  // Candlelight: each pilgrim carries a taper around the church after dark.
-  if (uNight > 0.01) {
-    vec3 candle = vec3(0.0);
-    vec3 glow = vec3(0.0);
-    for (int i = 0; i < 16; i++) {
-      float fi = float(i);
-      float flicker = 0.82 + 0.18 * sin(uClock * 11.0 + fi * 2.7) * sin(uClock * 7.3 + fi);
-      vec3 fp = vec3(uPilgrims[i] + vec2(0.012, 0.0), FLOOR + 0.115);
-      vec3 dv = fp - P;
-      float d2 = dot(dv, dv);
-      candle += flicker * max(dot(n, normalize(dv)), 0.0) / (1.0 + d2 * 110.0);
-      vec3 w = fp - O;
-      float tf = dot(w, dir);
-      if (tf < t + 0.03) {
-        vec3 off = w - dir * tf;
-        float d = dot(off, off);
-        glow += flicker * (exp(-d * 60000.0) * 3.0 + exp(-d * 900.0) * 0.22);
-      }
-    }
-    float below = smoothstep(-0.05, -0.45, P.z);
-    col += alb * vec3(1.0, 0.6, 0.26) * candle * 0.6 * uNight * below;
-    col += vec3(1.0, 0.68, 0.32) * glow * uNight;
-    col += win * vec3(1.0, 0.55, 0.2) * 0.8 * uNight * (0.85 + 0.15 * sin(uClock * 3.0 + P.x * 9.0));
-  }
-
-  // Morning mist settles in the courtyard and drifts.
-  float drift = fbm(P.xy * 1.4 + vec2(uClock * 0.02, uClock * 0.013));
-  col = mix(col, uMistCol, uMist * (smoothstep(-0.1, FLOOR, P.z) * (0.12 + 0.3 * drift) + 0.03));
-
-  col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
-  col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
-  vec2 uv = gl_FragCoord.xy / uRes;
-  col *= 0.72 + 0.28 * pow(16.0 * uv.x * uv.y * (1.0 - uv.x) * (1.0 - uv.y), 0.22);
-  col += (hash(gl_FragCoord.xy + fract(uClock) * 61.0) - 0.5) * 0.022;
-  gl_FragColor = vec4(col, 1.0);
-}`;
-
-function createRenderer(canvas) {
-  const gl = canvas.getContext("webgl", { antialias: false, alpha: false, depth: false, powerPreference: "high-performance" });
-  if (!gl) return null;
-  const compile = (type, source) => {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      console.warn(gl.getShaderInfoLog(shader));
-      return null;
-    }
-    return shader;
   };
-  const vs = compile(gl.VERTEX_SHADER, VERTEX);
-  const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT);
-  if (!vs || !fs) return null;
-  const program = gl.createProgram();
-  gl.attachShader(program, vs);
-  gl.attachShader(program, fs);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const position = gl.getAttribLocation(program, "aPos");
-  gl.enableVertexAttribArray(position);
-  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-  const names = ["uRes", "uClock", "uKeyDir", "uKeyCol", "uSkyTop", "uSkyLow", "uMistCol", "uNight", "uMist", "uTilt", "uYaw", "uZoom", "uOffset", "uPilgrims", "uTrees"];
-  const u = Object.fromEntries(names.map((name) => [name, gl.getUniformLocation(program, name)]));
+  FIXED.forEach((item) => place(item, item.from, item.to));
+  dates.forEach((item) => place(item, item.from.day, item.to.day));
+  marks.months.forEach((month, i) => { month.textContent = i < 12 ? MONTHS[language][i] : ""; });
+  const now = Math.round((today() - yearStart(year)) / DAY_MS) + 1;
+  marks.today.hidden = now < 1 || now > 366;
+  marks.today.style.left = share(now + 0.5);
+  marks.today.firstChild.textContent = line().today;
+}
 
-  // Juniper and olive trees on the rim, placed once with a fixed seed.
-  let seed = 11;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const trees = [];
-  while (trees.length < 18 * 3) {
-    const angle = random() * Math.PI * 2;
-    const radius = 2.15 + random() * 2.7;
-    const x = Math.cos(angle) * radius;
-    const y = Math.sin(angle) * radius;
-    const size = 0.1 + random() * 0.15;
-    if (x < -1.0 && Math.abs(y - 0.35) < 0.45 + size) continue;
-    trees.push(x, y, size);
-  }
-  gl.uniform3fv(u.uTrees, new Float32Array(trees));
-  const pilgrimJitter = Array.from({ length: 16 }, () => [(random() - 0.5) * 0.24, (random() - 0.5) * 0.08]);
-  const pilgrims = new Float32Array(32);
+function showYear() {
+  const year = Number(yearSelect.value);
+  const dates = movableDates(year);
+  [...yearSelect.options].forEach((option) => { option.textContent = language === "am" ? `${option.value} ዓ.ም.` : `${option.value} E.C.`; });
+  $("#year-prev").disabled = year === FIRST_YEAR;
+  $("#year-next").disabled = year === lastYear;
 
-  return {
-    canvas,
-    draw(state) {
-      const { width, height } = canvas;
-      gl.viewport(0, 0, width, height);
-      const light = lightFor(state.sun);
-      pilgrimJitter.forEach(([angle, radius], i) => {
-        const a = state.walk + (i / 16) * Math.PI * 2 + angle;
-        pilgrims[i * 2] = Math.cos(a) * (1.19 + radius);
-        pilgrims[i * 2 + 1] = Math.sin(a) * (1.19 + radius);
-      });
-      gl.uniform2f(u.uRes, width, height);
-      gl.uniform1f(u.uClock, state.clock);
-      gl.uniform3fv(u.uKeyDir, light.keyDir);
-      gl.uniform3fv(u.uKeyCol, light.keyCol);
-      gl.uniform3fv(u.uSkyTop, light.skyTop);
-      gl.uniform3fv(u.uSkyLow, light.skyLow);
-      gl.uniform3fv(u.uMistCol, light.mistCol);
-      gl.uniform1f(u.uNight, light.night);
-      gl.uniform1f(u.uMist, light.mist);
-      gl.uniform1f(u.uTilt, state.tilt);
-      gl.uniform1f(u.uYaw, state.yaw);
-      gl.uniform1f(u.uZoom, state.zoom);
-      gl.uniform2f(u.uOffset, state.offset[0], state.offset[1]);
-      gl.uniform2fv(u.uPilgrims, pilgrims);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    },
+  const tensae = tensaeOf(year);
+  const long = { weekday: "long", year: "numeric" };
+  const left = Math.round((tensae.utc - today()) / DAY_MS);
+  const until = year === nextTensaeYear && left >= 0 ? line().until(left) : "";
+  const [main, other] = language === "am"
+    ? [ethiopianDate(tensae, true), gregorian(long).format(tensae.utc)]
+    : [gregorian(long).format(tensae.utc), ethiopianDate(tensae, true)];
+  $("#tensae-main").textContent = main;
+  $("#tensae-other").textContent = other + until;
+
+  $("#dates").replaceChildren(...dates.map((item) => {
+    const inEthiopia = item.length > 1 ? ethiopianSpan(item.from, item.to) : ethiopianDate(item.from);
+    const abroad = item.length > 1
+      ? gregorianSpan(item.from.utc, item.to.utc)
+      : gregorian({ weekday: "short" }).format(item.from.utc);
+    const row = document.createElement("li");
+    row.dataset.id = item.id;
+    const cells = [
+      ["b", "", item[language][0]],
+      ["span", "when", language === "am" ? inEthiopia : abroad],
+      ["span", "", item.fast ? line().days(item.length) : item[language][1] ?? ""],
+      ["span", "other", language === "am" ? abroad : inEthiopia],
+    ];
+    row.append(...cells.map(([tag, className, text]) => {
+      const cell = document.createElement(tag);
+      if (className) cell.className = className;
+      cell.textContent = text;
+      return cell;
+    }));
+    return row;
+  }));
+  placeStrip(year, dates);
+}
+
+function startYear() {
+  buildStrip();
+  strip.hidden = false;
+  $("#legend").hidden = false;
+  $("#year-pick").hidden = false;
+  yearSelect.addEventListener("change", showYear);
+  const step = (by) => {
+    yearSelect.value = String(Math.min(lastYear, Math.max(FIRST_YEAR, Number(yearSelect.value) + by)));
+    showYear();
   };
+  $("#year-prev").addEventListener("click", () => step(-1));
+  $("#year-next").addEventListener("click", () => step(1));
+
+  // Pointing at a row or a mark picks out the same day in both places.
+  const focusOn = (id) => {
+    const known = Boolean(id && marks[id]?.mark);
+    strip.classList.toggle("has-focus", known);
+    $$("[data-id]", strip).forEach((element) => element.classList.toggle("is-focus", element.dataset.id === id));
+    $$("#dates li").forEach((row) => row.classList.toggle("is-focus", row.dataset.id === id));
+  };
+  for (const area of [strip, $("#dates")]) {
+    area.addEventListener("pointerover", (event) => {
+      if (event.pointerType === "mouse") focusOn(event.target.closest("[data-id]")?.dataset.id);
+    });
+    area.addEventListener("pointerleave", () => focusOn(null));
+  }
+}
+
+/* ------------------------------------------------------------- app screens */
+// Phones swipe through all four screens. Wide windows show one, chosen from the list,
+// so only there do the headings become buttons.
+function startScreens() {
+  const wide = matchMedia("(min-width: 901px)");
+  const screens = $$(".screen").map((element) => {
+    const heading = $("h3", element);
+    const button = document.createElement("button");
+    button.type = "button";
+    const screen = { element, heading, button, label: $("span", heading) };
+    button.addEventListener("click", () => select(screen));
+    return screen;
+  });
+  function select(chosen) {
+    screens.forEach((screen) => {
+      screen.element.classList.toggle("is-on", screen === chosen);
+      screen.button.setAttribute("aria-expanded", String(screen === chosen));
+    });
+  }
+  function arrange() {
+    screens.forEach(({ heading, button, label }) => {
+      if (wide.matches) button.append(label);
+      heading.replaceChildren(wide.matches ? button : label);
+    });
+  }
+  wide.addEventListener?.("change", arrange);
+  arrange();
+  select(screens[0]);
+}
+
+/* ---------------------------------------------------------------- the bell */
+const bellButton = $("#bell");
+const bell = new Audio();
+let strikes = 0;
+
+function showBell() {
+  $("#bell-label").textContent = strikes ? line().bellStop : line().bell;
+  bellButton.setAttribute("aria-pressed", String(strikes > 0));
+  $(".alarm").classList.toggle("is-ringing", strikes > 0);
+}
+
+function stopBell() {
+  if (!strikes) return;
+  strikes = 0;
+  bell.pause();
+  navigator.vibrate?.(0);
+  showBell();
+}
+
+function startBell() {
+  bell.preload = "none";
+  bell.src = "assets/bell.mp3";
+  bellButton.hidden = false;
+  bellButton.addEventListener("click", () => {
+    if (strikes) { stopBell(); return; }
+    strikes = 6;
+    bell.currentTime = 0;
+    bell.play().catch(stopBell);
+    navigator.vibrate?.([600, 400, 600, 400, 600, 400, 600]);
+    showBell();
+  });
+  bell.addEventListener("ended", () => {
+    strikes -= 1;
+    if (strikes > 0) bell.play().catch(stopBell);
+    else { strikes = 1; stopBell(); }
+  });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopBell(); });
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) stopBell(); }).observe($(".alarm"));
+  }
+}
+
+/* ------------------------------------------------- a day at Bete Giyorgis */
+let day = null;
+
+// Where the camera stands at each stop: the hour, how far it leans from straight above,
+// its bearing, its distance, half the height it takes in, and the height it looks at.
+// The bearing follows the sun from east to west, so it always sees the lit walls.
+const STOPS = [
+  { hours: null, tilt: 0, yaw: -0.2, dist: 9, half: 2.15, z: -0.2 },
+  { hours: 6.35, tilt: 0.34, yaw: 0.45, dist: 8, half: 2, z: -0.35 },
+  { hours: 7, tilt: 0.6, yaw: 0.78, dist: 6, half: 1.8, z: -0.5 },
+  { hours: 9, tilt: 0.66, yaw: 0.46, dist: 4.8, half: 1.68, z: -0.6 },
+  { hours: 12, tilt: 0.1, yaw: 0.12, dist: 7, half: 1.95, z: -0.3 },
+  { hours: 15, tilt: 0.66, yaw: -0.42, dist: 4.4, half: 1.64, z: -0.65 },
+  { hours: 17, tilt: 0.76, yaw: -0.8, dist: 3.9, half: 1.56, z: -0.68 },
+  { hours: 21, tilt: 0.4, yaw: -1.05, dist: 6.5, half: 2, z: -0.6 },
+  { hours: 24, tilt: 0.74, yaw: -1.32, dist: 3.4, half: 1.45, z: -0.85 },
+  { hours: 24.7, tilt: 0, yaw: -1.77, dist: 9, half: 1.95, z: -0.2 },
+];
+
+function lalibelaDayStart() {
+  const offset = 3 * HOUR_MS;
+  return Math.floor((Date.now() + offset) / DAY_MS) * DAY_MS - offset;
+}
+
+// How green the highlands are: dry most of the year, green from the June rains to October.
+function greenness() {
+  const now = new Date();
+  const month = now.getMonth() + now.getDate() / 31;
+  return EletScene.smooth(5.3, 6.7, month) * (1 - EletScene.smooth(9.2, 10.8, month));
 }
 
 function startDay() {
-  const section = document.querySelector("#day");
-  const canvas = document.querySelector("#day-canvas");
-  const clock = document.querySelector("#day-clock");
-  const rail = [...document.querySelectorAll(".day-rail a")];
-  const blocks = [...section.querySelectorAll(".day-block")];
-  const hourBlocks = [...section.querySelectorAll(".hour")];
-  document.documentElement.classList.add("day-js");
+  const section = $("#day");
+  const canvas = $("#day-canvas");
+  const hud = $("#hud");
+  const clock = $("#day-clock");
+  const clockBox = $(".hud-clock");
+  const header = $(".header-bar");
+  const place = $("#hud-place");
+  const track = $(".track");
+  const sunMark = $("#track-sun");
+  const links = $$(".track a");
+  const blocks = $$(".day-block", section);
+  const stacked = matchMedia("(max-width: 700px), (max-aspect-ratio: 1/1)");
+  const low = matchMedia("(max-height: 520px)");
+  const green = greenness();
+  page.classList.add("day-js");
 
-  // Anchors pair a block with an hour of the day in Lalibela. Between two
-  // anchors time runs forward, and it rests on each hour while its text is read.
-  let anchors = [];
+  let tops = [];
   function measure() {
-    anchors = blocks.map((block) => {
+    tops = blocks.map((block) => {
       const box = block.getBoundingClientRect();
-      return { block, y: box.top + scrollY + box.height / 2 };
+      return box.top + scrollY + Math.min(box.height, innerHeight) / 2;
     });
   }
-  function hoursForBlock(index, live) {
-    const block = blocks[index];
-    if (block.classList.contains("day-hero")) return live;
-    if (block.classList.contains("day-psalm")) return 6.1;
-    if (block.classList.contains("day-close")) return 24.7;
-    return HOURS[hourBlocks.indexOf(block)].h;
-  }
-  function timeline() {
-    const center = scrollY + innerHeight / 2;
-    // The live hour is unwrapped so the first scroll takes the shorter way to dawn.
-    const now = lalibelaHoursNow();
-    const ahead = (((6.1 - now) % 24) + 24) % 24;
-    const live = ahead <= 12 ? 6.1 - ahead : 6.1 + (24 - ahead);
-    let hours = hoursForBlock(0, live);
-    let active = 0;
-    for (let i = 0; i < anchors.length - 1; i += 1) {
-      const a = anchors[i];
-      const b = anchors[i + 1];
-      if (center < a.y) break;
-      const f = Math.min(1, (center - a.y) / (b.y - a.y));
-      const eased = smooth(0.18, 0.82, f);
-      hours = hoursForBlock(i, live) + (hoursForBlock(i + 1, live) - hoursForBlock(i, live)) * eased;
-      active = f > 0.5 ? i + 1 : i;
+
+  // The page position as a number: 3.5 is halfway between stop 3 and stop 4.
+  // Time rests on each stop while its text is read.
+  function position() {
+    const centre = scrollY + innerHeight / 2;
+    if (centre <= tops[0]) return 0;
+    for (let i = 0; i < tops.length - 1; i += 1) {
+      if (centre < tops[i + 1]) return i + EletScene.smooth(0.16, 0.84, (centre - tops[i]) / (tops[i + 1] - tops[i]));
     }
-    const box = section.getBoundingClientRect();
-    const progress = Math.min(1, Math.max(0, -box.top / Math.max(1, box.height - innerHeight)));
-    return { hours, active, progress };
+    return tops.length - 1;
   }
 
-  let lastActive = -1;
-  let lastClock = "";
-  function updateText(view) {
-    if (view.active !== lastActive) {
-      lastActive = view.active;
-      blocks.forEach((block, index) => block.classList.toggle("is-active", index === view.active));
-      const hourIndex = hourBlocks.indexOf(blocks[view.active]);
-      rail.forEach((link, index) => {
-        if (index === hourIndex) link.setAttribute("aria-current", "step");
+  // Between two stops everything moves together. The first stop is the present moment
+  // in Lalibela, unwrapped so the first scroll takes the shorter way to dawn.
+  function viewAt(at) {
+    const now = (Date.now() - lalibelaDayStart()) / HOUR_MS;
+    const ahead = (((STOPS[1].hours - now) % 24) + 24) % 24;
+    const live = ahead <= 12 ? STOPS[1].hours - ahead : STOPS[1].hours + 24 - ahead;
+    const i = Math.min(STOPS.length - 2, Math.floor(at));
+    const f = at - i;
+    const mix = (key) => {
+      const a = STOPS[i][key] ?? live;
+      return a + (STOPS[i + 1][key] - a) * f;
+    };
+    return { hours: mix("hours"), tilt: mix("tilt"), yaw: mix("yaw"), dist: mix("dist"), half: mix("half"), z: mix("z") };
+  }
+
+  let active = -1;
+  let shownClock = "";
+  function updateText(view, target) {
+    const nearest = Math.round(target);
+    if (nearest !== active) {
+      active = nearest;
+      blocks.forEach((block, i) => block.classList.toggle("is-active", i === active));
+      links.forEach((link, i) => {
+        if (i === active - 2) link.setAttribute("aria-current", "step");
         else link.removeAttribute("aria-current");
       });
+      place.textContent = active === 0 ? line().placeNow : line().place;
     }
-    const text = clockText(view.hours);
-    if (text !== lastClock) {
-      lastClock = text;
-      clock.textContent = text;
+    const clockNow = language === "am" ? ethiopianClock(view.hours) : { text: clockText(view.hours) };
+    const text = clockNow.text + (clockNow.part ?? "");
+    if (text !== shownClock) {
+      shownClock = text;
+      clock.textContent = clockNow.text;
+      if (clockNow.part) clock.insertAdjacentHTML("beforeend", `<small>${clockNow.part}</small>`);
+      const wall = view.hours >= 24 ? view.hours : ((view.hours % 24) + 24) % 24;
+      const along = Math.min(1, Math.max(0, (wall - 7) / 17));
+      sunMark.style.setProperty("--at", along.toFixed(4));
+      sunMark.style.opacity = wall < 6.2 ? 0 : 1;
+      sunMark.classList.toggle("is-moon", wall < 6 || wall > 18);
+      track.style.setProperty("--done", `${(along * 100).toFixed(2)}%`);
     }
+    const bottom = section.getBoundingClientRect().bottom;
+    const closing = (stacked.matches || low.matches) && active === blocks.length - 1;
+    hud.classList.toggle("is-on", bottom > innerHeight - 30 && !closing);
+    // The header darkens while text passes under it. On phones the clock sits above the
+    // text, and gives way when the text reaches it.
+    const textTop = blocks[active].firstElementChild.getBoundingClientRect().top;
+    header.classList.toggle("is-over", textTop < header.offsetHeight);
+    clockBox.classList.toggle("is-covered", stacked.matches && textTop < clockBox.offsetTop + clockBox.offsetHeight + 4);
   }
 
   let renderer = null;
-  try { renderer = createRenderer(canvas); } catch { renderer = null; }
-  if (!renderer) section.classList.add("no-gl");
-  canvas.addEventListener("webglcontextlost", (event) => {
-    event.preventDefault();
-    renderer = null;
-    section.classList.add("no-gl");
-  });
-
-  let quality = innerWidth < 700 ? 0.62 : 0.85;
+  let scale = 1;
   function resize() {
     if (!renderer) return;
-    const ratio = Math.min(devicePixelRatio || 1, 1.5) * quality;
-    let width = Math.round(canvas.clientWidth * ratio);
-    let height = Math.round(canvas.clientHeight * ratio);
-    const budget = 1.25e6;
-    if (width * height > budget) {
-      const k = Math.sqrt(budget / (width * height));
-      width = Math.round(width * k);
-      height = Math.round(height * k);
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    const budget = 2.6e6 * scale * scale;
+    const pixels = canvas.clientWidth * canvas.clientHeight * ratio * ratio * scale * scale;
+    const k = ratio * scale * Math.min(1, Math.sqrt(budget / pixels));
+    const width = Math.max(2, Math.round(canvas.clientWidth * k));
+    const height = Math.max(2, Math.round(canvas.clientHeight * k));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
     }
-    canvas.width = Math.max(2, width);
-    canvas.height = Math.max(2, height);
   }
 
+  const started = performance.now();
+  const lean = { x: 0, y: 0, toX: 0, toY: 0 };
+  let shown = null;
   let raf = 0;
   let dirty = true;
   let visible = true;
+  let lastFrame = 0;
   let lastDraw = 0;
+  const LOWEST = 0.42;
   let slowFrames = 0;
-  let fastFrames = 0;
-  const startTime = performance.now();
+  let slowTime = 0;
+  let quickTime = 0;
+  let lowered = false;
+  let calm = false;
+
+  // The picture grows while there is time to spare and shrinks when frames come late.
+  // If the smallest size is still too much, it only moves while the page is scrolled.
+  function watchSpeed(took) {
+    if (took > 45) {
+      slowFrames += 1;
+      slowTime += took;
+      quickTime = 0;
+    } else {
+      slowFrames = Math.max(0, slowFrames - 1);
+      if (!slowFrames) slowTime = 0;
+      quickTime = took < 24 ? quickTime + took : 0;
+    }
+    if (quickTime > 2500 && scale < 1 && !lowered) {
+      scale = Math.min(1, scale * 1.25);
+      quickTime = 0;
+      resize();
+    } else if (slowFrames >= 8) {
+      if (scale > LOWEST) {
+        scale = Math.max(LOWEST, scale * Math.min(0.85, Math.max(0.55, Math.sqrt(30 * slowFrames / slowTime))));
+        lowered = true;
+        resize();
+      } else calm = true;
+      slowFrames = 0;
+      slowTime = 0;
+    }
+  }
 
   function draw(now) {
-    const view = timeline();
-    updateText(view);
+    const target = position();
+    const follow = reduced.matches ? 1 : 1 - Math.exp(-Math.min(60, now - lastDraw) / 90);
+    shown = shown === null ? target : shown + (target - shown) * follow;
+    if (Math.abs(target - shown) < 0.0006) shown = target;
+    lean.x += (lean.toX - lean.x) * follow * 0.6;
+    lean.y += (lean.toY - lean.y) * follow * 0.6;
+    const view = viewAt(shown);
+    updateText(view, target);
     if (!renderer) return;
-    const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
-    const portrait = aspect < 0.9;
-    const reveal = smooth(0.0, 0.2, view.progress);
-    const idle = motion.matches ? 0 : Math.sin((now - startTime) / 9000) * 0.035;
-    let zoom = portrait ? Math.max(1.75, 1.6 / aspect) : 2.05;
-    zoom *= 1 - 0.2 * reveal;
-    const offset = portrait ? [0, zoom * 0.42] : [aspect * zoom * 0.4, 0];
-    const ms = lalibelaDayStart() + view.hours * HOUR_MS;
+    const still = reduced.matches;
+    const seconds = still ? 4 : (now - started) / 1000;
+    const camera = still ? { ...STOPS[2], hours: view.hours } : view;
+    const aspect = canvas.width / canvas.height;
     renderer.draw({
-      sun: sunDirection(ms),
-      clock: (now - startTime) / 1000,
-      walk: motion.matches ? 0.4 : (now - startTime) / 1000 * 0.016,
-      tilt: 0.5 * reveal,
-      yaw: -0.2 + view.progress * 1.05 + idle,
-      zoom,
-      offset,
+      sun: EletScene.sunDirection(lalibelaDayStart() + view.hours * HOUR_MS),
+      clock: seconds,
+      walk: 0.35 - seconds * 0.014,
+      green,
+      tilt: camera.tilt + lean.y * 0.07,
+      yaw: camera.yaw + lean.x * 0.12 + (still ? 0 : Math.sin(seconds / 9) * 0.014),
+      dist: camera.dist,
+      half: stacked.matches ? Math.max(camera.half, (camera.half * 0.7) / aspect) : camera.half,
+      target: [0, 0, camera.z],
+      shift: stacked.matches ? [0, 0.4] : [0.36, 0],
     });
   }
 
   function frame(now) {
     raf = 0;
-    if (!visible || document.hidden) return;
-    const animate = !motion.matches && renderer;
-    if (dirty || (animate && now - lastDraw >= 32)) {
-      if (animate && lastDraw) {
-        const interval = now - lastDraw;
-        if (interval > 52) slowFrames += 1; else slowFrames = Math.max(0, slowFrames - 1);
-        if (interval < 36) fastFrames += 1; else fastFrames = 0;
-        if (slowFrames > 12 && quality > 0.42) { quality *= 0.85; slowFrames = 0; resize(); }
-        if (fastFrames > 90 && quality < 1) { quality = Math.min(1, quality * 1.1); fastFrames = 0; resize(); }
-      }
+    if (!visible || document.hidden) { lastFrame = 0; return; }
+    const moving = shown !== null && shown !== position();
+    if (dirty || moving || now - lastDraw >= 31) {
+      if (renderer && lastFrame && now - started > 2000) watchSpeed(now - lastFrame);
       draw(now);
       lastDraw = now;
       dirty = false;
     }
-    if (animate) raf = requestAnimationFrame(frame);
+    lastFrame = now;
+    if (moving || (renderer && !calm && !reduced.matches)) raf = requestAnimationFrame(frame);
+    else lastFrame = 0;
   }
   function request() {
     dirty = true;
     if (!raf) raf = requestAnimationFrame(frame);
   }
 
+  async function light() {
+    let made = null;
+    try { made = await EletScene.create(canvas); } catch (error) { console.warn(error); }
+    renderer = made;
+    section.classList.toggle("no-gl", !made);
+    if (!made) return;
+    // Time a few small frames and start at the size this device draws in about 12 ms.
+    // The very first frame also builds the pipeline, so it does not count.
+    scale = LOWEST;
+    resize();
+    let cost = Infinity;
+    for (let i = 0; i < 4; i += 1) {
+      const from = performance.now();
+      draw(from);
+      made.wait();
+      if (i) cost = Math.min(cost, performance.now() - from);
+    }
+    if (cost > 60) {
+      renderer = null;
+      section.classList.add("no-gl");
+      return;
+    }
+    scale = Math.min(1, Math.max(LOWEST, LOWEST * Math.sqrt(12 / cost)));
+    resize();
+    draw(performance.now());
+    page.classList.add("is-lit");
+    request();
+  }
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    renderer = null;
+    page.classList.remove("is-lit");
+  });
+  canvas.addEventListener("webglcontextrestored", light);
+
   measure();
-  resize();
+  updateText(viewAt(position()), position());
   addEventListener("scroll", request, { passive: true });
-  watchSize(section, () => { measure(); resize(); request(); });
-  document.fonts?.ready.then(() => { measure(); request(); });
+  const settle = () => { measure(); resize(); request(); };
+  if ("ResizeObserver" in window) new ResizeObserver(settle).observe(section);
+  addEventListener("resize", settle);
+  document.fonts?.ready.then(settle);
   document.addEventListener("visibilitychange", request);
-  motion.addEventListener("change", request);
+  reduced.addEventListener?.("change", request);
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    addEventListener("pointermove", (event) => {
+      lean.toX = event.clientX / innerWidth - 0.5;
+      lean.toY = event.clientY / innerHeight - 0.5;
+    }, { passive: true });
+  }
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) request();
+      else hud.classList.remove("is-on");
     }).observe(section);
   }
-  setInterval(() => { renderLive(); renderNext(); request(); }, 30000);
-  request();
+  setInterval(() => { showNextHour(); request(); }, 30000);
+  requestAnimationFrame(() => setTimeout(light, 0));
+
+  return { relabel() { active = -1; shownClock = ""; measure(); request(); } };
 }
 
+/* ------------------------------------------------------------------ header */
 function startHeader() {
-  const header = document.querySelector(".header-bar");
-  const day = document.querySelector("#day");
-  const prayer = document.querySelector("#prayer");
-  const features = document.querySelector("#features");
-  const links = [...document.querySelectorAll(".nav a")];
-  function onScroll() {
-    const dayBottom = day.getBoundingClientRect().bottom;
-    header.classList.toggle("on-dark", dayBottom > 72);
-    header.classList.toggle("is-scrolled", scrollY > 8 && dayBottom <= 72);
-    const center = innerHeight / 2;
-    const inPrayer = prayer.getBoundingClientRect().top < center && dayBottom > center;
-    const featureBox = features.getBoundingClientRect();
-    const inFeatures = featureBox.top < center && featureBox.bottom > center;
-    links.forEach((link) => {
-      const active = (link.hash === "#prayer" && inPrayer) || (link.hash === "#features" && inFeatures);
-      if (active) link.setAttribute("aria-current", "true"); else link.removeAttribute("aria-current");
+  const bar = $(".header-bar");
+  const sections = [[$("#day"), "#prayer"], [$("#app"), "#app"], [$("#year"), "#year"]];
+  const prayer = $("#prayer");
+  function update() {
+    const dark = sections[0][0].getBoundingClientRect().bottom > bar.offsetHeight * 0.6;
+    if (dark !== bar.classList.contains("on-dark") || !update.ran) {
+      bar.classList.toggle("on-dark", dark);
+      paintBrowserBar();
+      update.ran = true;
+    }
+    const middle = innerHeight / 2;
+    const current = sections.find(([element, hash]) => {
+      const box = element.getBoundingClientRect();
+      const top = hash === "#prayer" ? prayer.getBoundingClientRect().top : box.top;
+      return top < middle && box.bottom > middle;
+    });
+    $$(".nav a").forEach((link) => {
+      if (current && link.hash === current[1]) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
     });
   }
-  addEventListener("scroll", onScroll, { passive: true });
-  addEventListener("resize", onScroll);
-  onScroll();
+  addEventListener("scroll", update, { passive: true });
+  addEventListener("resize", update);
+  update();
 }
 
-applyLanguage();
+startYear();
+startScreens();
+startBell();
 startHeader();
-startDay();
+applyLanguage();
+day = startDay();
+void loadRelease();

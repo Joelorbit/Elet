@@ -23,7 +23,7 @@
 - **Alarm and notification diagnostics** in Settings, with one-tap fixes for exact alarms, full-screen alarms, display over other apps, alarm volume, battery optimisation, background restriction, phone-maker power settings and Xiaomi pop-up permissions, plus a 10-second test alarm that reports whether it rang on time.
 - **Bahire Hasab calendar (2018–2041 E.C.)**: movable fasts and feasts (ዐቢይ ጾም፣ ትንሣኤ፣ ጾመ ነነዌ), monthly commemorations and tabots, in Amharic and English.
 - **Fasting**: live countdown to the break-fast hour and the day of the current fast season.
-- **Scripture**: the 81-book canon offline, daily verse and reading plans. Verses and feasts share as picture cards.
+- **Scripture**: a daily verse from a built-in selection, and reading plans that set out what to read each day. Verses and feasts share as picture cards.
 - **Private journal and confession preparation**, kept only on the phone and protected by fingerprint, face or the phone PIN. It is not encrypted, so a backup file holds it in plain text.
 - **Practice tracking**: streaks with milestones and a weekly grace day, and an intercession list with a Sunday reminder.
 - **Home-screen widget**: today's date and feast, the next prayer hour with a live countdown, and the fast day.
